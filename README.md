@@ -6,7 +6,7 @@ Hao Xuan Zhang<sup>1,2</sup> · Zhengbo Zou<sup>2</sup>
 
 <sup>1</sup> The University of British Columbia  <sup>2</sup> Columbia University
 
-[Paper](docs/paper.pdf) · [Install](#install) · [Use](#use) · [Reproduce](#reproduce-the-paper) · [Citation](#citation) · [Acknowledgements](#acknowledgements)
+[Paper](docs/paper.pdf) · [Install](#install) · [Use](#use) · [Reproduce](#reproduce-the-paper) · [Citation](#citation) · [Acknowledgements](#acknowledgements) · [DOI: 10.5281/zenodo.25646203](https://doi.org/10.5281/zenodo.25646203)
 
 ![Cameras found for the garden scene, and quality against time](docs/teaser.png)
 
@@ -158,6 +158,8 @@ compared methods, and continues where it stopped if it is interrupted.
   title  = {Subsecond Structure from Motion: From Photos to Trained Gaussians in About One Second},
   author = {Zhang, Hao Xuan and Zou, Zhengbo},
   year   = {2026},
+  publisher = {Zenodo},
+  doi    = {10.5281/zenodo.25646203},
   howpublished = {\url{https://github.com/harryzhangzhx/FlashSfM}}
 }
 ```
