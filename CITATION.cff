@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use FlashSfM, please cite it as below."
+title: "Subsecond Structure from Motion: From Photos to Trained Gaussians in About One Second"
+type: software
+authors:
+  - family-names: Zhang
+    given-names: Hao Xuan
+    affiliation: "The University of British Columbia; Columbia University"
+  - family-names: Zou
+    given-names: Zhengbo
+    affiliation: "Columbia University"
+date-released: 2026-12-25
+license: Apache-2.0
+repository-code: "https://github.com/harryzhangzhx/FlashSfM"

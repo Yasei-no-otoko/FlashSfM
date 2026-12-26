@@ -1,0 +1,10 @@
+# .venv (Python 3.12): SfM benchmarks, COLMAP comparison, video preparation
+--extra-index-url https://download.pytorch.org/whl/cu126
+torch==2.7.1+cu126
+numpy
+scipy
+pillow
+simplejpeg==1.10.1
+pycolmap==4.2.1
+opencv-python-headless
+imageio-ffmpeg

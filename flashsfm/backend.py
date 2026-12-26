@@ -1,0 +1,326 @@
+"""Verified pairs -> rotations -> tracks -> global positioning -> bundle adjustment."""
+
+import torch, numpy as np, ctypes
+from .lib import call, _L
+
+DEV = "cuda"
+
+
+def np_ptr(a):
+    return a.ctypes.data_as(ctypes.c_void_p)
+
+
+def rotation_averaging(N, pairs, Rrel, w, sigma=5.0, l1=8, gm=20):
+    P = len(pairs)
+    R = np.empty((N, 3, 3), np.float32)
+    reg = np.empty(N, np.uint8)
+    err = np.empty(P, np.float32)
+    n = _L.fs_rotavg(
+        N, P, np_ptr(pairs), np_ptr(Rrel), np_ptr(w), np_ptr(R), np_ptr(reg), np_ptr(err), ctypes.c_float(sigma), l1, gm
+    )
+    return R, reg.astype(bool), err, n
+
+
+class Tracks:
+    """CSR tracks sorted by decreasing length (thread = track, so neighbouring lanes do equal work)"""
+
+    def __init__(s, img, xy, ln, node=None):
+        s.img, s.xy, s.len, s.node = img, xy, ln, node
+        s.ptr = torch.zeros(ln.shape[0] + 1, dtype=torch.int32, device=DEV)
+        s.ptr[1:] = ln.cumsum(0)
+
+    nt = property(lambda s: s.len.shape[0])
+    no = property(lambda s: s.img.shape[0])
+
+    def tid(s):
+        return torch.repeat_interleave(torch.arange(s.nt, device=DEV), s.len.long(), output_size=s.no)
+
+    def filter(s, keep_obs, keep_track=None, minlen=2, X=None):
+        tid = s.tid()
+        k = keep_obs.bool()
+        if keep_track is not None:
+            k = k & keep_track[tid]
+        ln = torch.zeros(s.nt, dtype=torch.int32, device=DEV).index_add_(0, tid, k.int())
+        good = ln >= minlen
+        k = k & good[tid]
+        o = torch.argsort(ln, descending=True, stable=True)
+        ng = int(good.sum())
+        o = o[:ng]
+        rank = torch.empty(s.nt, dtype=torch.long, device=DEV)
+        rank[o] = torch.arange(ng, device=DEV)
+        i = k.nonzero()[:, 0]
+        i = i[torch.argsort(rank[tid[i]], stable=True)]
+        t = Tracks(s.img[i], s.xy[i], ln[o], s.node[i] if s.node is not None else None)
+        return (t, X[o]) if X is not None else t
+
+
+def build_tracks(kp, pairs, m, nm, inl, use, minlen=2, maxlen=64):
+    N, K = kp.shape[:2]
+    P, M = m.shape[:2]
+    L = torch.empty(N * K, dtype=torch.int32, device=DEV)
+    call("fs_tracks", L, N * K, pairs, m, inl, nm, use, K, M, P)
+    Ll = L.long()
+    c = torch.bincount(Ll, minlength=N * K)
+    node = (c[Ll] >= minlen).nonzero()[:, 0]
+    lab = Ll[node]
+    o = torch.argsort(lab, stable=True)
+    node, lab = node[o], lab[o]
+    img = node // K  # images ascending inside a track
+    dup = torch.zeros_like(lab, dtype=torch.bool)
+    same = (lab[1:] == lab[:-1]) & (img[1:] == img[:-1])
+    dup[1:] |= same
+    dup[:-1] |= same
+    node, lab, img = node[~dup], lab[~dup], img[~dup]
+    _, inv, ln = torch.unique_consecutive(lab, return_inverse=True, return_counts=True)
+    start = torch.cumsum(ln, 0) - ln
+    keep = (torch.arange(len(lab), device=DEV) - start[inv]) < maxlen
+    return Tracks(img.int(), kp.view(-1, 4)[node, :2], ln.int(), node).filter(keep, None, minlen)
+
+
+def pick_subset(tr, N, q):
+    """evidence-guided track selection: keep a track if it is among the q longest of any image"""
+    tid = tr.tid()
+    im = tr.img.long()
+    o = torch.argsort(im, stable=True)
+    c = torch.bincount(im, minlength=N)
+    st = torch.cumsum(c, 0) - c  # tracks already sorted by length
+    rk = torch.arange(tr.no, device=DEV) - st[im[o]]
+    k = torch.zeros(tr.nt, dtype=torch.bool, device=DEV)
+    k[tid[o[rk < q]]] = True
+    return k
+
+
+def subset(tr, k):
+    ko = k[tr.tid()]
+    return Tracks(tr.img[ko], tr.xy[ko], tr.len[k], None if tr.node is None else tr.node[ko])
+
+
+def n_dense(tr, cut, cap):
+    """how many (longest) tracks go through the dense Z Z^T path; the rest scatter len^2 blocks atomically"""
+    return min(int((tr.len > cut).sum()), cap)
+
+
+def solve(S, rhs, diag, lam, eps=1e-8):
+    n = S.shape[0]
+    s = torch.rsqrt(diag + eps * diag.mean() + 1e-20)
+    A = S * s[:, None] * s[None]
+    A.diagonal().add_(lam + 1e-6)
+    L, info = torch.linalg.cholesky_ex(A)
+    return torch.cholesky_solve((rhs * s)[:, None], L)[:, 0] * s, info
+
+
+def bearings(tr, R, intr, ci, pp):
+    im = tr.img.long()
+    f = intr[ci.long()[im]]
+    p = (tr.xy - pp[im]) / f[:, :1]
+    q = (p * p).sum(1, keepdim=True)
+    p = p / (1 + f[:, 1:2] * q)
+    b = torch.nn.functional.normalize(torch.cat([p, torch.ones_like(p[:, :1])], 1), dim=1)
+    return torch.einsum("nji,nj->ni", R[im], b)
+
+
+def lud_positions(N, pairs, R, t, w, reg, iters=16, delta=1e-2):
+    """convex camera positioning: min sum w |c_i - c_j - s v|, s >= 1, v = R_j^T t. IRLS, one 3N Cholesky per step"""
+    i, j = pairs[:, 0].long(), pairs[:, 1].long()
+    v = torch.einsum("nba,nb->na", R[j], t)
+    I = torch.eye(3, device=DEV)
+    vv = v[:, :, None] * v[:, None]
+    n = 3 * N
+    k3 = torch.arange(3, device=DEV)
+    r = k3[None, :, None]
+    q = k3[None, None]
+    ix = lambda a, b: ((a * 3)[:, None, None] + r) * n + (b * 3)[:, None, None] + q
+    lo, hi = torch.minimum(i, j), torch.maximum(i, j)
+    idx = torch.cat([ix(i, i), ix(j, j), ix(hi, lo)]).reshape(-1)
+    c = None
+    u = None
+    sc = torch.ones_like(w)
+    for it in range(iters):
+        if u is None:
+            a = w
+            free = torch.zeros_like(w)
+            tgt = v
+        else:
+            sc = (u * v).sum(1)
+            free = (sc > 1).float()
+            e = u - sc.clamp(min=1)[:, None] * v
+            a = w / torch.sqrt((e * e).sum(1) + delta**2 * med**2)
+            tgt = v * (1 - free)[:, None]
+        H = a[:, None, None] * (I - 0.999 * free[:, None, None] * vv)
+        b = a[:, None] * tgt
+        A = torch.zeros(n * n, device=DEV).index_add_(0, idx, torch.cat([H, H, -H]).reshape(-1)).view(n, n)
+        g = torch.zeros(N, 3, device=DEV).index_add_(0, i, b).index_add_(0, j, -b)
+        # .999: a whisper of the along-ray term keeps the scale gauge pinned to the current estimate
+        if u is not None:
+            h = (a * free * 0.001 * sc)[:, None] * v
+            g.index_add_(0, i, h).index_add_(0, j, -h)
+        d = A.diagonal()
+        A.diagonal().add_(1e-6 * d.mean() + (~reg).float().repeat_interleave(3))
+        L, _ = torch.linalg.cholesky_ex(A)
+        c = torch.cholesky_solve(g.reshape(-1, 1), L).view(N, 3)
+        u = c[i] - c[j]
+        med = (u.norm(dim=1) * (w > 0)).sum() / (w > 0).sum()
+    return c
+
+
+def global_positioning(tr, N, v, iters=60, hub=0.1, seed=0, c0=None, X0=None, tol=1e-3, log=None):
+    g = torch.Generator(DEV).manual_seed(seed)
+    c = (torch.rand(N, 3, device=DEV, generator=g) * 2 - 1) if c0 is None else c0.clone()
+    X = torch.rand(tr.nt, 3, device=DEV, generator=g) * 2 - 1
+    d = torch.ones(tr.no, device=DEV)
+    if X0 is not None:
+        X = X0
+        u = X[tr.tid()] - c[tr.img.long()]
+        d = ((u * v).sum(1) / (u * u).sum(1).clamp(min=1e-12)).clamp(1e-5, 1e3)
+    n3 = 3 * N
+    B = [
+        [
+            torch.empty(n3, n3, device=DEV),
+            torch.empty(n3, device=DEV),
+            torch.empty(n3, device=DEV),
+            torch.empty(tr.nt, 9, device=DEV),
+        ]
+        for _ in range(2)
+    ]
+    cost = torch.zeros(1, dtype=torch.float64, device=DEV)
+    nd = n_dense(tr, 6, 6144)
+    Z = torch.empty(n3, 3 * nd, device=DEV)
+    lam, best, cur = 1e-4, None, 0
+    st = (c, X, d)
+    hist = []
+    for it in range(iters + 1):
+        S, rhs, diag, Vi = B[1 - cur]
+        call("fs_gp_build", tr.ptr, tr.img, v, st[0], st[1], st[2], tr.nt, n3, lam, hub, S, rhs, diag, Vi, cost, Z, nd)
+        if nd:
+            S.addmm_(Z, Z.t(), alpha=-1)
+        e = cost.item()
+        if best is None or e < best:
+            done = best is not None and (best - e) < tol * best
+            hist.append(e)
+            best, acc, cur, blam = e, st, 1 - cur, lam
+            lam = max(lam / 3, 1e-7)
+            if done and len(hist) > 8 and hist[-4] - e < 3 * tol * hist[-4]:
+                break
+        else:
+            lam = min(lam * 8, 1e3)
+        if it == iters:
+            break
+        S, rhs, diag, Vi = B[cur]
+        if blam != lam and acc is not st:
+            pass
+        dc, info = solve(S, rhs, diag, lam)
+        dc = dc.contiguous()
+        X2 = torch.empty_like(X)
+        d2 = torch.empty_like(d)
+        call("fs_gp_update", tr.ptr, tr.img, v, acc[0], dc, acc[1], acc[2], tr.nt, blam, hub, Vi, X2, d2)
+        st = (acc[0] + dc.view(N, 3), X2, d2)
+    if log is not None:
+        log.append((it, best / tr.no))
+    return acc[0], acc[1]
+
+
+def bundle_adjust(
+    tr, R, c, intr, ci, pp, X, iters=10, scale=2.0, fix_k=True, fix_f=False, tol=1e-3, lam=1e-4, log=None, prior=None
+):
+    """prior: (mean [G,2], weight [G,2]) on (log f, k), for photo collections where every image has its own weakly constrained camera"""
+    N, G = R.shape[0], intr.shape[0]
+    I = intr.shape[1]
+    n = 6 * N + I * G
+    nt = tr.nt
+    B = [
+        [
+            torch.empty(n, n, device=DEV),
+            torch.empty(n, device=DEV),
+            torch.empty(n, device=DEV),
+            torch.empty(tr.no, 18 + 3 * I, device=DEV),
+            torch.empty(nt, 9, device=DEV),
+        ]
+        for _ in range(2)
+    ]
+    cost = torch.zeros(1, dtype=torch.float64, device=DEV)
+    nd = n_dense(tr, 10, 6144)
+    Z = torch.empty(n, 3 * nd, device=DEV)
+    st = (R, c, intr, X)
+    best, cur, h = None, 0, []
+    fixed = ([6 * N + I * g + 1 for g in range(G)] if fix_k else []) + (
+        [6 * N + I * g for g in range(G)] if fix_f else []
+    )
+    for it in range(iters + 1):
+        S, rhs, diag, W, Vi = B[1 - cur]
+        call(
+            "fs_ba_build",
+            tr.ptr,
+            tr.img,
+            tr.xy,
+            st[0],
+            st[1],
+            st[2],
+            ci,
+            pp,
+            st[3],
+            nt,
+            N,
+            n,
+            lam,
+            float(scale),
+            S,
+            rhs,
+            diag,
+            W,
+            Vi,
+            cost,
+            Z,
+            nd,
+        )
+        if nd:
+            S.addmm_(Z, Z.t(), alpha=-1)
+        e = cost.item()
+        if prior is not None:
+            dv = torch.stack([st[2][:, 0].log() - prior[0][:, 0], st[2][:, 1] - prior[0][:, 1]], 1)
+            z = slice(6 * N, n)
+            e += float((prior[1] * dv * dv).sum())
+            S.diagonal()[z] += prior[1].reshape(-1)
+            diag[z] += prior[1].reshape(-1)
+            rhs[z] -= (prior[1] * dv).reshape(-1)
+        if best is None or e < best:
+            done = best is not None and best - e < tol * best
+            h.append(e)
+            best, acc, cur = e, st, 1 - cur
+            lam = max(lam / 5, 1e-8)
+            if done:
+                break
+        else:
+            lam = min(lam * 10, 1e3)
+        if it == iters:
+            break
+        S, rhs, diag, W, Vi = B[cur]
+        if fixed:
+            S[fixed, :] = 0
+            S[:, fixed] = 0
+            S[fixed, fixed] = 1
+            rhs[fixed] = 0
+            diag[fixed] = 1
+        dx, info = solve(S, rhs, diag, lam)
+        dx = dx.contiguous()
+        s2 = [torch.empty_like(a) for a in acc]
+        call("fs_ba_update", tr.ptr, tr.img, ci, nt, N, G, dx, W, Vi, *acc, *s2)
+        st = tuple(s2)
+    if log is not None:
+        log.append((it, (best / max(1, tr.no)) ** 0.5, [round(x / max(1, tr.no), 3) for x in h]))
+    return acc
+
+
+def triangulate(tr, R, c, intr, ci, pp, scale=2.0, iters=6, X=None):
+    init = X is None
+    X = torch.zeros(tr.nt, 3, device=DEV) if init else X.clone()
+    call("fs_triangulate", tr.ptr, tr.img, tr.xy, R, c, intr, ci, pp, tr.nt, float(scale), iters, int(init), X)
+    return X
+
+
+def stats(tr, R, c, intr, ci, pp, X, thr):
+    k = torch.empty(tr.no, dtype=torch.uint8, device=DEV)
+    ln = torch.empty(tr.nt, dtype=torch.int32, device=DEV)
+    a = torch.empty(tr.nt, device=DEV)
+    e = torch.empty(tr.nt, device=DEV)
+    call("fs_stats", tr.ptr, tr.img, tr.xy, R, c, intr, ci, pp, X, tr.nt, float(thr), k, ln, a, e)
+    return k, ln, a, e

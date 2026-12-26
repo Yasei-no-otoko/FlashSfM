@@ -1,0 +1,15 @@
+# large or generated; may be symlinks to another disk, so no trailing slashes
+/data
+/datasets
+/results
+/toolchain
+/third_party/*
+!/third_party/InstantGS
+/.venv
+/.venv_isfm
+/build
+*.so
+*.o
+__pycache__
+# machine-specific helpers
+/local
