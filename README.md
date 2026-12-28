@@ -18,20 +18,25 @@ intermediate files.
 ![Reconstructions with their cameras in red](docs/cameras.jpg)
 
 ## Results
-One desktop (RTX 4090, Ryzen 7 5800X), the same two settings for every scene. Times are means per scene in a running process, after one
+One desktop (RTX 4090, Ryzen 7 5800X), the same two settings for every scene. Times are means per scene in a running process, after a
 warm-up run.
+
+**Warm-up:** before timing, the program runs once on the same scene without being timed. After that the GPU context exists, the kernels are
+loaded, memory buffers of the right size are allocated and the photo files are in the memory of the operating system. The first run on a new
+scene is slower: 0.1 to 0.3 s in a running process and about 0.5 s right after the start of the program (setting Fastest, photos to Gaussians,
+three scenes), plus a few seconds to start Python.
 
 **Photos to Gaussians**, 13 scenes of Mip-NeRF 360, Tanks and Temples and Deep Blending. Every 8th photo is held out.
 
 <!-- VIEWS -->
 |  | cameras | training | total | PSNR | SSIM | LPIPS |
 |---|---|---|---|---|---|---|
-| **Ours, `fastest`** | 0.35 s | 0.61 s | **0.96 s** | 26.87 | 0.828 | 0.233 |
-| **Ours, `fine`** | 0.61 s | 1.28 s | **1.90 s** | 27.41 | 0.843 | 0.210 |
+| **Ours, `fastest`** | 0.36 s | 0.59 s | **0.95 s** | 26.87 | 0.827 | 0.233 |
+| **Ours, `fine`** | 0.59 s | 1.22 s | **1.81 s** | 27.41 | 0.844 | 0.210 |
 | Reference poses + InstantGS | not counted | 0.84 s |  | 27.18 | 0.841 | 0.215 |
 | GLOMAP + InstantGS | 348 s | 0.84 s | 349 s | 26.86 | 0.833 | 0.224 |
 | FastMap + InstantGS | 254 s | 0.67 s | 255 s | 24.21 | 0.768 | 0.307 |
-| InstantSfM + InstantGS | 330 s | 0.84 s | 330 s | 26.10 | 0.816 | 0.240 |
+| InstantSfM + InstantGS | 324 s | 0.84 s | 325 s | 26.10 | 0.816 | 0.240 |
 | VGGT-μ, refined + InstantGS | 58.7 s | 0.84 s | 59.5 s | 26.00 | 0.831 | 0.232 |
 | VGGT-μ + InstantGS | 3.55 s | 0.60 s | 4.15 s | 19.86 | 0.538 | 0.499 |
 <!-- /VIEWS -->
@@ -40,7 +45,7 @@ warm-up run.
 
 For each scene the picture shows the held-out view with the median PSNR over the methods, so none was picked by hand.
 
-`fine` trains for longer and from more points than InstantGS with the reference poses. With identical training, our poses give 27.03 dB and
+`fine` trains for longer and from more points than InstantGS with the reference poses. With identical training, our poses give 27.04 dB and
 the reference poses 27.18 dB.
 
 **Photos to camera poses**, pose accuracy as AUC at 1° / 5° in % (higher is better), intrinsics unknown. Times start at the photo files. For
@@ -50,19 +55,23 @@ matching.
 <!-- POSES -->
 |  | Mip-NeRF 360 (9) | time | Tanks and Temples (21) | solver time | ETH3D (25) | time |
 |---|---|---|---|---|---|---|
-| **Ours, `fastest`** | 88.2 / 97.5 | 0.43 s | 77.0 / 89.9 | 0.64 s | 70.2 / 83.6 | 0.19 s |
-| **Ours, `fine`** | 90.0 / 98.0 | 0.66 s | 82.4 / 92.8 | 1.02 s | 76.6 / 89.8 | 0.22 s |
-| GLOMAP | 94.4 / 98.9 | 331 s | 81.8 / 86.8 | 405 s | 70.5 / 82.7 | 31.0 s |
-| FastMap | 88.8 / 97.7 | 226 s | 52.7 / 78.7 | 41.0 s | 38.2 / 64.0 | 33.9 s |
-| InstantSfM | 83.3 / 92.3 | 295 s | 72.7 / 82.2 | 328 s | 32.8 / 51.8 | 37.8 s |
+| **Ours, `fastest`** | 88.8 / 97.7 | 0.42 s | 83.4 / 94.6 | 0.65 s | 80.3 / 92.7 | 0.26 s |
+| **Ours, `fine`** | 90.9 / 98.1 | 0.63 s | 85.7 / 95.1 | 1.10 s | 80.7 / 93.0 | 0.28 s |
+| GLOMAP | 94.4 / 98.9 | 331 s | 81.8 / 86.8 | 405 s | 69.5 / 81.3 | 30.4 s |
+| FastMap | 88.8 / 97.7 | 226 s | 52.7 / 78.7 | 41.0 s | 39.1 / 65.4 | 32.8 s |
+| InstantSfM | 83.7 / 92.4 | 292 s | 72.7 / 82.2 | 328 s | 34.6 / 54.8 | 36.6 s |
 | VGGT-μ, refined | 82.0 / 94.6 | 55.1 s | 11.2 / 56.2 | 83.8 s (total) | 81.2 / 94.8 | 9.50 s |
 | VGGT-μ | 3.8 / 55.4 | 3.80 s | 12.3 / 63.9 | 1.01 s | 8.7 / 48.0 | 2.25 s |
 <!-- /POSES -->
 
-FlashSfM is not the most accurate method everywhere: GLOMAP is more precise at 1° on 17 of the 21 Tanks and Temples scenes and on all of
-Mip-NeRF 360, and refined VGGT-μ is better on ETH3D. VGGT-μ has no lens distortion model, which costs it accuracy on Tanks and Temples, where
-the photos are not undistorted. InstantSfM (crash) and refined VGGT-μ (out of memory) gave no result on Courthouse, which counts as 0. The
+FlashSfM is not the most accurate method everywhere: GLOMAP is more precise at 1° on 15 of the 21 Tanks and Temples scenes and on all of
+Mip-NeRF 360, and refined VGGT-μ is slightly better on ETH3D. VGGT-μ has no lens distortion model, which costs it accuracy on Tanks and Temples, where
+the photos are not undistorted. InstantSfM and refined VGGT-μ ran out of GPU memory on Courthouse, which counts as 0. The
 [paper](docs/paper.pdf) has the full comparison.
+
+**Known weak points.** Buildings with parts that look alike can be put together wrongly (Courthouse, Palace), and results on such scenes vary
+between runs. Few photos with little overlap can lose cameras (ETH3D lounge: 6 of 10 placed). Above about 1500 photos, `fine` is clearly more
+reliable than `fastest`.
 
 ## Install
 You need Linux, an NVIDIA GPU (RTX 30-series or newer, tested on an RTX 4090 with 24 GB), driver 575 or newer, `git`, `curl`, `g++`,
@@ -110,7 +119,7 @@ from flashsfm.io import Images
 photos = Images("path/to/photos")
 r = pipeline.run(photos)                                    # undistorted photos, focal length unknown
 r = pipeline.run(photos, opt_k=True, aspect=False)          # photos straight from a camera: also estimates radial distortion
-r = pipeline.run(photos, K=8192, KM=4096)                   # the 'fine' setting
+r = pipeline.run(photos, KM=4096, KW=8192)                  # the 'fine' setting
 r.R, r.c, r.fxy, r.X, r.reg                                 # rotations, centres, focal lengths, points, which photos were placed
 write_colmap(r, "sparse/0")
 ```

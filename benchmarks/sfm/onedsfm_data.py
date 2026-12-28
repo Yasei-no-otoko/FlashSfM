@@ -3,7 +3,8 @@
 import os, numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
-from flashsfm.evalpose import evaluate, align, rot_err
+from flashsfm.evalpose import evaluate, rot_err
+from flashsfm.evalpose_math import umeyama
 
 ROOT = os.environ.get("ONEDSFM", os.path.abspath(os.path.dirname(__file__) + "/../../datasets/1dsfm"))
 
@@ -52,10 +53,22 @@ def load(s):
     return dst, names, f, Rg, tg, has, len(nm) - len(names)
 
 
+def align(c, cg, n=3000):
+    """similarity transform with the lowest median error over random samples of 4 photos: a least-squares start is misled by photos placed far away -> rotation, errors"""
+    g, best = np.random.default_rng(0), (np.inf,)
+    for _ in range(n):
+        i = g.choice(len(c), 4, replace=False)
+        s, A, t = umeyama(c[i], cg[i], np.ones(4))
+        e = np.linalg.norm(s * c @ A.T + t - cg, axis=1)
+        if np.median(e) < best[0]:
+            best = (np.median(e), A, e)
+    return best[1:]
+
+
 def score(R, c, reg, Rg, tg, has):
     k = reg & has
     cg = -np.einsum("nji,nj->ni", Rg, tg)
-    _, A, _, e = align(c[k], cg[k])
+    A, e = align(c[k], cg[k])
     rw = np.einsum("nij,jk->nik", R[k], A.T)
     ev = evaluate(R, c, reg, np.where(has[:, None, None], Rg, np.nan), tg)
     return dict(

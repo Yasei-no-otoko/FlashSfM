@@ -55,7 +55,7 @@ def gs_args(preset, it):
 
 
 # name: (length of the training schedule, dense starting points or 0 = sparse SfM points, SfM options). The same for every scene.
-PRESETS = dict(fastest=(0.65, 100000, {}), fine=(1.5, 100000, dict(K=8192, KM=4096)))
+PRESETS = dict(fastest=(0.65, 100000, {}), fine=(1.5, 100000, dict(K=8192, KM=4096, KW=8192)))
 
 
 def preset(name, kind="360"):

@@ -28,7 +28,7 @@ def database(o, rep=0):
     """-> path of the scene's database (built once, kept) and the seconds spent on features and matching"""
     if o.db:
         return o.db, {}
-    d = f"{WORK}/db/{o.key}" + (f"_{rep}" if rep else "")
+    d = f"{WORK}/db/{o.key}" + (f"_rep{rep}" if rep else "")  # not "_2": ETH3D has scenes relief and relief_2
     db, meta = d + "/database.db", d + "/time.json"
     if os.path.exists(meta):
         return db, json.load(open(meta))
@@ -212,7 +212,7 @@ def run(m, o, rep=0):
     tc = 0.0
     if m in ("glomap", "instantsfm") and o.known is None:
         k = E("CALIBRATED")
-        db, tc = calibrate(db, W, log, f"{k}/{o.key}_{rep if o.set.startswith('eth3d') else 0}.db" if k else None)
+        db, tc = calibrate(db, W, log, f"{k}/{o.key}_rep{rep if o.set.startswith('eth3d') else 0}.db" if k else None)
         if db is None:
             log.close()
             shutil.rmtree(W)

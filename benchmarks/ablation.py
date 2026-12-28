@@ -1,5 +1,6 @@
 """What each choice of the pipeline contributes: one option changed at a time, starting from 'fine'.   .venv/bin/python benchmarks/ablation.py [variant ...]
-Pose accuracy and time on the 13 view synthesis scenes and on ETH3D with known intrinsics (mean of 3 runs after a warm-up run), and the time of every stage. -> results/ablation.json"""
+Pose accuracy and time on the 13 view synthesis scenes and on ETH3D with known intrinsics (mean of 3 runs after a warm-up run), and the time of every stage.
+The steps made for large or hardly connected scenes are examined on Tanks and Temples as well. -> results/ablation.json"""
 
 import sys, os, json, numpy as np, torch
 
@@ -13,19 +14,26 @@ from flashsfm import pipeline
 FINE = ours.SET["fine"]
 V = dict(
     fine={},
-    features_4096=dict(K=4096, KM=2048),
-    features_2048=dict(K=2048, KM=2048),
+    features_4096=dict(KM=2048, KW=4096),
+    features_2048=dict(K=2048, KM=2048, KW=2048),
     neighbours_12=dict(nbr=12),
     neighbours_48=dict(nbr=48),
     all_pairs=dict(nbr=100000, always=100000, minv=0),
     joint_positioning=dict(lud=False, gp_iters=100),
     no_aspect=dict(aspect=False),
     principal_point=dict(opt_pp=True),
+    no_ratios=dict(ratio=False),
+    free_rotations=dict(fixr=0, lam=1e-4),
+    no_small_rule=dict(small=()),
     one_ba_round=dict(scales=(8.0,), itf=1),
+    no_loose=dict(loose=0),
+    no_lens_search=dict(ks=()),
 )
+LARGE = ("fine", "no_ratios", "free_rotations", "no_loose", "no_lens_search")  # also on Tanks and Temples; the last two only there
 OUT = H + "/results/ablation.json"
 D = json.load(open(OUT)) if os.path.exists(OUT) else {}
 KEYS = scenes("m360") + scenes("nvs4") + scenes("eth3d_known")
+TNT = scenes("tnt")
 
 
 def once(o, kw):
@@ -33,7 +41,7 @@ def once(o, kw):
 
 
 for v in sys.argv[1:] or V:
-    for key in KEYS:
+    for key in ([] if v in LARGE[3:] else KEYS) + (TNT if v in LARGE else []):
         if key in D.get(v, {}):
             continue
         o = load(key)
@@ -58,7 +66,8 @@ for v in sys.argv[1:] or V:
         f"{v:20s}",
         " | ".join(
             f"{n} AUC {a(ks, lambda e: e['auc1']):.1f} {a(ks, lambda e: e['auc3']):.1f} {a(ks, lambda e: e['auc5']):.1f} {1e3 * a(ks, lambda e: e['time']['sfm']):.0f} ms"
-            for n, ks in (("nvs13", KEYS[:13]), ("eth3d", KEYS[13:]))
+            for n, ks in (("nvs13", KEYS[:13]), ("eth3d", KEYS[13:]), ("tnt", TNT))
+            if all(k in D[v] for k in ks)
         ),
         flush=True,
     )

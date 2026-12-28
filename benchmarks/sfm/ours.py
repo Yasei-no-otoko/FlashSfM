@@ -7,7 +7,7 @@ from flashsfm import pipeline, many
 from flashsfm.io import Images
 from flashsfm.export import write_colmap
 
-SET = dict(fastest=dict(), fine=dict(K=8192, KM=4096))
+SET = dict(fastest=dict(), fine=dict(K=8192, KM=4096, KW=8192))
 
 
 def options(o):

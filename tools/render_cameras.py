@@ -134,7 +134,7 @@ def reconstruct(a):
     from flashsfm.io import RGBImages
 
     im = RGBImages(a.folder)
-    r = pipeline.run(im, K=8192, KM=4096, **(dict(aspect=False, opt_k=True) if a.radial else {}))
+    r = pipeline.run(im, KM=4096, KW=8192, **(dict(aspect=False, opt_k=True) if a.radial else {}))
     im.wait() if hasattr(im, "wait") else None
     X, col = dense.points(im, r, [i for i in range(len(r.reg)) if r.reg[i]], a.points, minz=0.85)
     a.asp = float(r.size[0, 1] / r.size[0, 0])

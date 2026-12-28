@@ -10,8 +10,70 @@ def np_ptr(a):
     return a.ctypes.data_as(ctypes.c_void_p)
 
 
+def _log(R):
+    """rotation matrices -> rotation vectors"""
+    v = torch.stack([R[:, 2, 1] - R[:, 1, 2], R[:, 0, 2] - R[:, 2, 0], R[:, 1, 0] - R[:, 0, 1]], 1)
+    s, c = v.norm(dim=1) / 2, (R.diagonal(dim1=1, dim2=2).sum(1) - 1) / 2
+    t = torch.atan2(s, c)
+    w = v * torch.where(s < 1e-9, 0.5, t / (2 * s).clamp(min=1e-12))[:, None]
+    q = (s < 1e-6) & (c < 0)  # half a turn: the axis is in the symmetric part
+    if q.any():
+        S = R[q] + torch.eye(3, device=R.device, dtype=R.dtype)
+        k = S.diagonal(dim1=1, dim2=2).argmax(1)
+        w[q] = np.pi * torch.nn.functional.normalize(S[torch.arange(len(k), device=R.device), k], dim=1)
+    return w
+
+
+def rotation_averaging_gpu(N, pairs, Rrel, w, sigma=5.0, l1=8, gm=20):
+    """the same steps as fs_rotavg; faster from a few hundred photos"""
+    R0, reg, _, n = rotation_averaging(N, pairs, Rrel, w, sigma, 0, 0)  # maximum spanning tree
+    f64 = torch.float64
+    use = np.flatnonzero((w > 0) & reg[pairs[:, 0]])
+    e = torch.as_tensor(use, device=DEV)
+    pt = torch.as_tensor(pairs, device=DEV).long()[e]
+    i, j = pt[:, 0], pt[:, 1]
+    Q = torch.as_tensor(Rrel, device=DEV)[e].to(f64)
+    b = torch.as_tensor(w, device=DEV)[e].to(f64)
+    R = torch.as_tensor(R0, device=DEV).to(f64)
+    out = torch.as_tensor(~reg, device=DEV).to(f64)
+    sg = np.deg2rad(sigma)
+    res = lambda R: _log(R[j].mT @ Q @ R[i])
+    r = res(R)
+    it = 0
+    while it < l1 + gm:
+        q = (r * r).sum(1)
+        u = b * (1 / torch.sqrt(q + 1e-6) if it < l1 else 100 * sg**4 / (q + sg * sg) ** 2)
+        A = torch.zeros(N * N, device=DEV, dtype=f64)
+        A.index_add_(0, torch.cat([i * N + j, j * N + i]), torch.cat([-u, -u]))
+        d = torch.zeros(N, device=DEV, dtype=f64).index_add_(0, i, u).index_add_(0, j, u)
+        A = A.view(N, N)
+        A.diagonal().add_(d + 1e-9 * d.mean() + out)
+        k = int(reg.argmax())
+        A[k, k] *= 2
+        g = torch.zeros(N, 3, device=DEV, dtype=f64).index_add_(0, j, u[:, None] * r).index_add_(0, i, -u[:, None] * r)
+        L, info = torch.linalg.cholesky_ex(A)
+        x = torch.cholesky_solve(g, L)
+        if int(info):
+            break
+        K = torch.zeros(N, 3, 3, device=DEV, dtype=f64)
+        K[:, 0, 1], K[:, 0, 2], K[:, 1, 2] = -x[:, 2], x[:, 1], -x[:, 0]
+        K = K - K.mT
+        t = x.norm(dim=1).clamp(min=1e-12)[:, None, None]
+        R = R @ (torch.eye(3, device=DEV, dtype=f64) + torch.sin(t) / t * K + (1 - torch.cos(t)) / t**2 * (K @ K))
+        r = res(R)
+        it += 1
+        if float(x.abs().sum()) / max(1, n) < 2e-5:
+            if it > l1:
+                break
+            it = l1
+    err = np.full(len(pairs), 1e3, np.float32)
+    err[use] = torch.rad2deg(r.norm(dim=1)).float().cpu().numpy()
+    return R.float().cpu().numpy(), reg, err, n
+
+
 def rotation_averaging(N, pairs, Rrel, w, sigma=5.0, l1=8, gm=20):
     P = len(pairs)
+    pairs, Rrel, w = (np.ascontiguousarray(a) for a in (pairs, Rrel, w))
     R = np.empty((N, 3, 3), np.float32)
     reg = np.empty(N, np.uint8)
     err = np.empty(P, np.float32)
@@ -163,6 +225,113 @@ def lud_positions(N, pairs, R, t, w, reg, iters=16, delta=1e-2):
     return c
 
 
+def _gram(G, N, nn, block=200000):
+    """G G^T of a sparse matrix, through dense blocks of columns"""
+    (r, c), v = G.indices(), G.values()
+    o = torch.argsort(c)
+    r, c, v = r[o], c[o], v[o]
+    Q = torch.zeros(N, N, device=DEV)
+    for a in range(0, nn, block):
+        s, e = torch.searchsorted(c, torch.tensor([a, a + block], device=DEV)).tolist()
+        D = torch.zeros(N, min(block, nn - a), device=DEV)
+        D[r[s:e], c[s:e] - a] = v[s:e]
+        Q += D @ D.t()
+    return Q
+
+
+def baseline_ratios(kp, foc, pp, pairs, m, inl, R, t, w, x0, per=64, irls=2, cg=10, sig=0.05, w3=0.1, anchor=1e-6):
+    """log length of every pair's baseline. A feature matched in two pairs has one depth in its photo, so the depths triangulated from each pair (unit baseline)
+    tell the ratio of the two baselines: min sum w |x_e + log z_en - D_n| over baselines x and feature depths D. Robust linear problem, D eliminated, conjugate gradients.
+    -> x, number of usable matches per pair"""
+    N, K = kp.shape[:2]
+    P, M = m.shape[:2]
+    ok = inl.bool() & (w > 0)[:, None]
+    ok &= ok.cumsum(1) <= per
+    e, q = ok.nonzero(as_tuple=True)
+    a = m[e, q].long()
+    i, j = pairs[e, 0].long(), pairs[e, 1].long()
+
+    def ray(c, f):
+        d = (kp[c, f, :2] - pp[c]) / foc[c][:, None]
+        return torch.nn.functional.normalize(torch.cat([d, torch.ones_like(d[:, :1])], 1), dim=1)
+
+    di, dj, v = torch.einsum("nab,nb->na", R[e], ray(i, a[:, 0])), ray(j, a[:, 1]), t[e]
+    g, vi, vj = (di * dj).sum(1), (v * di).sum(1), (v * dj).sum(1)
+    s2 = (torch.linalg.cross(di, dj) ** 2).sum(1).clamp(min=1e-9)
+    zj, zi = (vj - g * vi) / s2, (g * vj - vi) / s2
+    k = (zj > 0) & (zi > 0) & (s2 > 0.01**2)
+    e, s2, a, i, j = e[k], s2[k], a[k], i[k], j[k]
+    E = torch.cat([e, e])
+    n = torch.cat([i * K + a[:, 0], j * K + a[:, 1]])
+    l = torch.cat([zi[k], zj[k]]).log()
+    b = (s2 / w3**2).clamp(max=1).repeat(2)
+    _, n = torch.unique(n, return_inverse=True)
+    nn = int(n.max()) + 1
+    add = lambda size, idx, val: torch.zeros(size, device=DEV).index_add_(0, idx, val)
+    x = x0.clone()
+    r = None
+    for it in range(irls):
+        if it == 0:
+            h = b
+        else:
+            h = b / torch.sqrt(r * r + sig**2)
+        d = add(nn, n, h).clamp(min=1e-12)
+        he = add(P, E, h)
+        mu = anchor * (he + he.mean()) + 1e-6  # weak pull towards x0: the common scale, and pairs that share no feature with others, are not determined otherwise
+        prec = he + mu
+        A = lambda y: prec * y - add(P, E, h * (add(nn, n, h * y[E]) / d)[n])
+        res = add(P, E, h * ((add(nn, n, h * (x[E] + l)) / d)[n] - l)) - he * x - mu * (x - x0)
+        if it < 2:  # second level: one unknown scale per photo, solved directly; it carries scale across long chains of photos
+            pi, pj = pairs[:, 0].long(), pairs[:, 1].long()
+            q = h / d[n].sqrt() / 2
+            G = torch.sparse_coo_tensor(torch.stack([torch.cat([pi[E], pj[E]]), torch.cat([n, n])]), torch.cat([q, q]), (N, nn)).coalesce()
+            Q = (G @ G.t()).to_dense() if N > 700 else _gram(G, N, nn)
+            S = torch.zeros(N * N, device=DEV).index_add_(0, torch.cat([pi * N + pi, pj * N + pj, pi * N + pj, pj * N + pi]), (prec / 4).repeat(4)).view(N, N) - Q
+            S.diagonal().add_(1e-5 * S.diagonal().mean() + 1e-9)
+            Li, bad = torch.linalg.cholesky_ex(S)
+            Li = None if int(bad) else torch.cholesky_inverse(Li)
+
+        def M(y):
+            z = y / prec
+            if Li is not None:
+                u = Li @ (add(N, pi, y) + add(N, pj, y)) / 4
+                z = z + u[pi] + u[pj]
+            return z
+
+        z = M(res)
+        p_ = z
+        rz = (res * z).sum()
+        stop = 1e-8 * rz + 1e-12
+        for _ in range(cg):
+            Ap = A(p_)
+            al = torch.where(rz > stop, rz / (p_ * Ap).sum().clamp(min=1e-20), 0.0)  # converged: stand still
+            x = x + al * p_
+            res = res - al * Ap
+            z = M(res)
+            rn = (res * z).sum()
+            p_ = z + torch.where(rz > stop, rn / rz.clamp(min=1e-20), 0.0) * p_
+            rz = rn
+        D = add(nn, n, h * (x[E] + l)) / d
+        r = x[E] + l - D[n]
+    return torch.where(x.isfinite(), x, x0).clamp(x0 - 5, x0 + 5), torch.bincount(e, minlength=P)
+
+
+def scaled_positions(N, pairs, R, t, w, reg, b, iters=10, delta=0.1):
+    """camera positions from directions and lengths of the baselines: min sum w |c_i - c_j - b v| / b, robust, linear"""
+    i, j = pairs[:, 0].long(), pairs[:, 1].long()
+    v = torch.einsum("nba,nb->na", R[j], t) * b[:, None]
+    n, I3 = N, torch.arange(N, device=DEV)
+    a = w / b**2
+    for it in range(iters):
+        A = torch.zeros(n * n, device=DEV).index_add_(0, torch.cat([i * n + i, j * n + j, i * n + j, j * n + i]), torch.cat([a, a, -a, -a])).view(n, n)
+        g = torch.zeros(N, 3, device=DEV).index_add_(0, i, a[:, None] * v).index_add_(0, j, -a[:, None] * v)
+        A.diagonal().add_(1e-6 * A.diagonal().mean() + (~reg).float())
+        c = torch.cholesky_solve(g, torch.linalg.cholesky_ex(A)[0])
+        e = (c[i] - c[j] - v).norm(dim=1) / b
+        a = w / b**2 / torch.sqrt(e * e + delta**2)
+    return c
+
+
 def global_positioning(tr, N, v, iters=60, hub=0.1, seed=0, c0=None, X0=None, tol=1e-3, log=None):
     g = torch.Generator(DEV).manual_seed(seed)
     c = (torch.rand(N, 3, device=DEV, generator=g) * 2 - 1) if c0 is None else c0.clone()
@@ -220,9 +389,9 @@ def global_positioning(tr, N, v, iters=60, hub=0.1, seed=0, c0=None, X0=None, to
 
 
 def bundle_adjust(
-    tr, R, c, intr, ci, pp, X, iters=10, scale=2.0, fix_k=True, fix_f=False, tol=1e-3, lam=1e-4, log=None, prior=None
+    tr, R, c, intr, ci, pp, X, iters=10, scale=2.0, fix_k=True, fix_f=False, tol=1e-3, lam=1e-4, log=None, prior=None, fix_R=False
 ):
-    """prior: (mean [G,2], weight [G,2]) on (log f, k), for photo collections where every image has its own weakly constrained camera"""
+    """fix_R: keep the rotations. prior: (mean [G,2], weight [G,2]) on (log f, k), for photo collections where every image has its own weakly constrained camera"""
     N, G = R.shape[0], intr.shape[0]
     I = intr.shape[1]
     n = 6 * N + I * G
@@ -245,6 +414,10 @@ def bundle_adjust(
     fixed = ([6 * N + I * g + 1 for g in range(G)] if fix_k else []) + (
         [6 * N + I * g for g in range(G)] if fix_f else []
     )
+    if fix_R:
+        fixed = (torch.arange(N, device=DEV)[:, None] * 6 + torch.arange(3, device=DEV)).reshape(-1).tolist() + fixed
+    if fixed:
+        fixed = torch.tensor(fixed, device=DEV)
     for it in range(iters + 1):
         S, rhs, diag, W, Vi = B[1 - cur]
         call(
@@ -294,7 +467,7 @@ def bundle_adjust(
         if it == iters:
             break
         S, rhs, diag, W, Vi = B[cur]
-        if fixed:
+        if len(fixed):
             S[fixed, :] = 0
             S[:, fixed] = 0
             S[fixed, fixed] = 1

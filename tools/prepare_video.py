@@ -52,7 +52,7 @@ t = time.time()
 from flashsfm.io import Images
 from flashsfm import pipeline
 
-r = pipeline.run(Images(raw), K=8192, KM=4096, opt_k=True)
+r = pipeline.run(Images(raw), KM=4096, KW=8192, opt_k=True)
 f, k = map(float, r.intr[0])
 py = H + "/.venv/bin/python"
 subprocess.run([py, "tools/undistort.py", raw, out, str(f), str(k)], check=True, stdout=subprocess.DEVNULL)
