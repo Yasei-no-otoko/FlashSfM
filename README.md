@@ -6,12 +6,12 @@ Hao Xuan Zhang<sup>1,2</sup> · Zhengbo Zou<sup>2</sup>
 
 <sup>1</sup> The University of British Columbia  <sup>2</sup> Columbia University
 
-[Paper](docs/paper.pdf) · [Install](#install) · [Use](#use) · [Reproduce](#reproduce-the-paper) · [Citation](#citation) · [Acknowledgements](#acknowledgements) · [DOI: 10.5281/zenodo.25646203](https://doi.org/10.5281/zenodo.25646203)
+[Paper](https://arxiv.org/abs/2612.45186) · [Install](#install) · [Use](#use) · [Reproduce](#reproduce-the-paper) · [Citation](#citation) · [Acknowledgements](#acknowledgements) · [DOI: 10.5281/zenodo.25646203](https://doi.org/10.5281/zenodo.25646203)
 
 ![Cameras found for the garden scene, and quality against time](docs/teaser.png)
 
-FlashSfM is a complete structure-from-motion pipeline in CUDA with a thin PyTorch layer: SIFT, pair selection, matching, 5-point RANSAC,
-rotation averaging, position estimation and bundle adjustment. It has no learned components and needs no COLMAP.
+FlashSfM is a complete structure-from-motion pipeline in CUDA with a thin PyTorch layer: SIFT, pair selection, matching, relative poses
+(5-point algorithm with RANSAC), rotation averaging, position estimation and bundle adjustment. It has no learned components and needs no COLMAP.
 [InstantGS](https://github.com/jonggul2/InstantGS) is included as a submodule and trains the Gaussians in the same process, without
 intermediate files.
 
@@ -67,7 +67,7 @@ matching.
 FlashSfM is not the most accurate method everywhere: GLOMAP is more precise at 1° on 15 of the 21 Tanks and Temples scenes and on all of
 Mip-NeRF 360, and refined VGGT-μ is slightly better on ETH3D. VGGT-μ has no lens distortion model, which costs it accuracy on Tanks and Temples, where
 the photos are not undistorted. InstantSfM and refined VGGT-μ ran out of GPU memory on Courthouse, which counts as 0. The
-[paper](docs/paper.pdf) has the full comparison.
+[paper](https://arxiv.org/abs/2612.45186) has the full comparison.
 
 **Known weak points.** Buildings with parts that look alike can be put together wrongly (Courthouse, Palace), and results on such scenes vary
 between runs. Few photos with little overlap can lose cameras (ETH3D lounge: 6 of 10 placed). Above about 1500 photos, `fine` is clearly more
@@ -167,9 +167,10 @@ compared methods, and continues where it stopped if it is interrupted.
   title  = {Subsecond Structure from Motion: From Photos to Trained Gaussians in About One Second},
   author = {Zhang, Hao Xuan and Zou, Zhengbo},
   year   = {2026},
-  publisher = {Zenodo},
-  doi    = {10.5281/zenodo.25646203},
-  howpublished = {\url{https://github.com/harryzhangzhx/FlashSfM}}
+  eprint = {2612.45186},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url    = {https://arxiv.org/abs/2612.45186}
 }
 ```
 If you train Gaussians with it, please also cite [InstantGS](https://github.com/jonggul2/InstantGS).
