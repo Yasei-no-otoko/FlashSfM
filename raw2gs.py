@@ -7,7 +7,6 @@ import sys, os, time, argparse, random, contextlib
 H = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [H, H + "/third_party/InstantGS"]
 import numpy as np, torch
-from concurrent.futures import ThreadPoolExecutor
 from flashsfm.io import RGBImages
 from flashsfm import pipeline
 from arguments import add_scene_arguments, add_training_arguments

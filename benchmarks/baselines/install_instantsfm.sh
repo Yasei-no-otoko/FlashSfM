@@ -13,7 +13,7 @@ export SUITESPARSE_INCLUDE_DIR=$E/include/suitesparse SUITESPARSE_LIBRARY_DIR=$E
 export CUDA_HOME=$E TORCH_CUDA_ARCH_LIST=8.9 FUSED_SSIM_FORCE_CUDA=1 MAX_JOBS=6
 export CC=$E/bin/x86_64-conda-linux-gnu-gcc CXX=$E/bin/x86_64-conda-linux-gnu-g++
 S=$E/lib/python3.12/site-packages/nvidia/cu13; export CPATH=$E/targets/x86_64-linux/include:$S/include LIBRARY_PATH=$S/lib:$E/lib
-bash $H/setup/third_party.sh InstantSfM; cp $H/benchmarks/rivals/instantsfm_calibrated.py $H/third_party/InstantSfM/instantsfm/config/calibrated.py; cd $H/third_party/InstantSfM
+bash $H/setup/third_party.sh InstantSfM; cp $H/benchmarks/baselines/instantsfm_calibrated.py $H/third_party/InstantSfM/instantsfm/config/calibrated.py; cd $H/third_party/InstantSfM
 python -m pip install --no-build-isolation "git+https://github.com/rahul-goel/fused-ssim"
 python -m pip install -e .
 python -m pip install --no-build-isolation "git+https://github.com/sair-lab/bae.git"

@@ -2,7 +2,7 @@
   .venv/bin/python benchmarks/sfm/run.py glomap|fastmap|instantsfm m360 [eth3d_known tnt/trng_Barn ...] [--rep 3] [--redo]
 Times (s): features and matching (COLMAP on the GPU, 8192 SIFT features, exhaustive pairs; the 100 most similar photos for web collections), solver (what the program itself reports), wall (the whole solver process)."""
 
-import os, sys, re, time, json, shutil, argparse, sqlite3, subprocess as sp, numpy as np
+import os, re, time, json, shutil, argparse, sqlite3, subprocess as sp, numpy as np
 from data import *
 
 T = os.environ.get("ISFM_HOME", H + "/toolchain/instantsfm") + "/mamba/envs"

@@ -14,6 +14,7 @@ sys.path.insert(0, H)
 import numpy as np, torch, raw2gs
 from PIL import Image
 from flashsfm.export import write_colmap, point_colors
+from tools.render_cameras import four_views
 
 SETTING = "fine" if "--fine" in sys.argv else "fastest"
 args, SFM, INIT = raw2gs.preset(SETTING)
@@ -88,6 +89,19 @@ def preview(
     Image.fromarray((torch.cat(rows, 1).clamp(0, 1) * 255).byte().permute(1, 2, 0).cpu().numpy()).save(path)
 
 
+def show(path):  # open a picture in the default image viewer, if there is a screen
+    if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
+        try:
+            subprocess.Popen(
+                ["xdg-open", os.path.abspath(path)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        except OSError:
+            pass
+
+
 folder, n = "data/garden/images_4", 0
 while True:
     try:
@@ -140,7 +154,9 @@ while True:
     write_colmap(
         r, p + "/sparse/0", point_colors(r, lambda i: np.array(Image.open(f"{folder}/{r.names[i]}").convert("RGB")))
     )
+    four_views(r, g, p + "/cameras.png")
+    show(p + "/cameras.png")
     preview(folder, g, r, p + "/preview.png")
     print(
-        f"     saved in {p}/: scene.ply (3D model), sparse/0 (cameras, COLMAP format), preview.png (left: your photo, right: the 3D model)\n"
+        f"     saved in {p}/: scene.ply (3D model), sparse/0 (cameras, COLMAP format), cameras.png (the solved cameras in red, from four sides), preview.png (left: your photo, right: the 3D model)\n"
     )

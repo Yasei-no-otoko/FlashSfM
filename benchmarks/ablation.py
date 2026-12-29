@@ -2,7 +2,7 @@
 Pose accuracy and time on the 13 view synthesis scenes and on ETH3D with known intrinsics (mean of 3 runs after a warm-up run), and the time of every stage.
 The steps made for large or hardly connected scenes are examined on Tanks and Temples as well. -> results/ablation.json"""
 
-import sys, os, json, numpy as np, torch
+import sys, os, json, numpy as np
 
 H = os.path.abspath(os.path.dirname(__file__) + "/..")
 sys.path[:0] = [H, H + "/benchmarks/sfm"]

@@ -120,11 +120,11 @@ photos = Images("path/to/photos")
 r = pipeline.run(photos)                                    # undistorted photos, focal length unknown
 r = pipeline.run(photos, opt_k=True, aspect=False)          # photos straight from a camera: also estimates radial distortion
 r = pipeline.run(photos, KM=4096, KW=8192)                  # the 'fine' setting
-r.R, r.c, r.fxy, r.X, r.reg                                 # rotations, centres, focal lengths, points, which photos were placed
+r.R, r.c, r.fxy, r.X, r.reg                                 # rotations, centers, focal lengths, points, which photos were placed
 write_colmap(r, "sparse/0")
 ```
 
-Internet photo collections, where every photo has its own camera, use `flashsfm.many.run`. All settings are in `CFG` in `flashsfm/pipeline.py`.
+Internet photo collections, where every photo has its own camera, use `flashsfm.photo_collections.run`. All settings are in `CFG` in `flashsfm/pipeline.py`.
 
 `python tools/render_cameras.py path/to/photos out.png` (with `toolchain/igs/bin/python`) draws a reconstruction with its cameras, as in the picture above.
 
@@ -143,10 +143,10 @@ Our own results need nothing else:
 
 Install the methods we compare with (each in its own environment, about 40 GB together):
 
-    benchmarks/rivals/install_instantsfm.sh           # also installs COLMAP 4.2, which contains GLOMAP
-    benchmarks/rivals/install_fastmap.sh
-    benchmarks/rivals/install_vggtmu.sh
-    benchmarks/rivals/install_3dgs.sh                 # optional, the original 3DGS
+    benchmarks/baselines/install_instantsfm.sh        # also installs COLMAP 4.2, which contains GLOMAP
+    benchmarks/baselines/install_fastmap.sh
+    benchmarks/baselines/install_vggtmu.sh
+    benchmarks/baselines/install_3dgs.sh              # optional, the original 3DGS
 
 Then `benchmarks/reproduce.sh` runs the experiments and rebuilds the tables of this page. It takes about a day, nearly all of it for the
 compared methods, and continues where it stopped if it is interrupted.
@@ -157,7 +157,7 @@ compared methods, and continues where it stopped if it is interrupted.
 | `csrc/`, `flashsfm/` | the SfM library: CUDA kernels and the Python pipeline |
 | `raw2gs.py`, `try_it.py` | photos to Gaussians; interactive version |
 | `tools/` | dataset download, video to frames, lens correction, pictures and videos of the results |
-| `benchmarks/` | all experiments; `sfm/` camera poses, `nvs_rivals/` view synthesis, `rivals/` installation of the compared methods |
+| `benchmarks/` | all experiments; `sfm/` camera poses, `nvs_baselines/` view synthesis, `baselines/` installation of the compared methods |
 | `verify/` | checks that do not rely on our own evaluation code: anonymized photo copies, outside wall clock, COLMAP's matches, a second renderer |
 | `docs/` | the paper and the pictures of this page |
 
@@ -180,6 +180,6 @@ We also thank the authors of [COLMAP](https://github.com/colmap/colmap), [GLOMAP
 [FastMap](https://github.com/pals-ttic/fastmap), [VGGT-μ](https://github.com/davnords/VGGT-Mu) and
 [3D Gaussian Splatting](https://github.com/graphdeco-inria/gaussian-splatting), and of the datasets we use.
 
-## Licence
-FlashSfM is released under the [Apache License 2.0](LICENSE). InstantGS (also Apache 2.0) and the compared methods keep their own licences. InstantSfM (CC BY-NC 4.0) and the original 3D Gaussian Splatting code
+## License
+FlashSfM is released under the [Apache License 2.0](LICENSE). InstantGS (also Apache 2.0) and the compared methods keep their own licenses. InstantSfM (CC BY-NC 4.0) and the original 3D Gaussian Splatting code
 are restricted to non-commercial use; they are only downloaded if you install them for the comparison.

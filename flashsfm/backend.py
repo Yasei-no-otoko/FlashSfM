@@ -320,7 +320,7 @@ def scaled_positions(N, pairs, R, t, w, reg, b, iters=10, delta=0.1):
     """camera positions from directions and lengths of the baselines: min sum w |c_i - c_j - b v| / b, robust, linear"""
     i, j = pairs[:, 0].long(), pairs[:, 1].long()
     v = torch.einsum("nba,nb->na", R[j], t) * b[:, None]
-    n, I3 = N, torch.arange(N, device=DEV)
+    n = N
     a = w / b**2
     for it in range(iters):
         A = torch.zeros(n * n, device=DEV).index_add_(0, torch.cat([i * n + i, j * n + j, i * n + j, j * n + i]), torch.cat([a, a, -a, -a])).view(n, n)

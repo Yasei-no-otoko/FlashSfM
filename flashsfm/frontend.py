@@ -1,6 +1,6 @@
 """Images -> features -> verified pairs. Everything stays on the GPU."""
 
-import torch, numpy as np, ctypes, time
+import torch, ctypes, time
 from .lib import call
 
 DEV = "cuda"

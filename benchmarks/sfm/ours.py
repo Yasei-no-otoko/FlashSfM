@@ -3,7 +3,7 @@ Times (s): sfm = photos decoded in memory -> poses and points; total = photo fil
 
 import argparse, gc, time, numpy as np, torch
 from data import *
-from flashsfm import pipeline, many
+from flashsfm import pipeline, photo_collections
 from flashsfm.io import Images
 from flashsfm.export import write_colmap
 
@@ -21,7 +21,7 @@ def options(o):
 
 
 def once(o, kw):
-    f = many.run if o.web else pipeline.run
+    f = photo_collections.run if o.web else pipeline.run
     torch.cuda.synchronize()
     t0 = time.perf_counter()
     im = Images(o.img, o.names)

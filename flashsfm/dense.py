@@ -1,6 +1,6 @@
 """Many good starting points for 3DGS, from the photos and a finished SfM result, in a few milliseconds."""
 
-import torch, numpy as np
+import torch
 from .lib import call
 
 DEV = "cuda"

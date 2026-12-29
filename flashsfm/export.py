@@ -1,6 +1,6 @@
 """Write a reconstruction as a COLMAP sparse model (cameras/images/points3D .bin + points3D.ply)."""
 
-import os, struct, numpy as np, torch
+import os, struct, numpy as np
 
 
 def rot2quat(R):

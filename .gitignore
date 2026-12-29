@@ -6,7 +6,6 @@
 /third_party/*
 !/third_party/InstantGS
 /.venv
-/.venv_isfm
 /build
 *.so
 *.o

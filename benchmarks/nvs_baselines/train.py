@@ -1,9 +1,9 @@
 """Train a released Gaussian Splatting method on prepared scene folders and collect PSNR / SSIM / LPIPS of the held-out photos (every 8th) and the training time.
-  .venv/bin/python benchmarks/nvs_rivals/train.py instantgs <name>=<root> ... [--rep 2]      one process for all scenes, time = train_time_sec reported by InstantGS
-  .venv/bin/python benchmarks/nvs_rivals/train.py 3dgs reference=data                       30,000 iterations, time = the whole training process
+  .venv/bin/python benchmarks/nvs_baselines/train.py instantgs <name>=<root> ... [--rep 2]      one process for all scenes, time = train_time_sec reported by InstantGS
+  .venv/bin/python benchmarks/nvs_baselines/train.py 3dgs reference=data                       30,000 iterations, time = the whole training process
 Results: results/nvs/<trainer>_<name>.json"""
 
-import sys, os, json, time, shutil, argparse, subprocess as sp, numpy as np
+import os, json, time, shutil, argparse, subprocess as sp, numpy as np
 
 H = os.path.abspath(os.path.dirname(__file__) + "/../..")
 IG = os.path.abspath(H + "/toolchain/igs")

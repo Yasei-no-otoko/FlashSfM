@@ -1,5 +1,5 @@
 """Cameras and points of any SfM method -> scene folders that InstantGS and 3DGS read (undistorted photos, principal point in the centre, common scale).
-  .venv/bin/python benchmarks/nvs_rivals/prepare.py glomap fastmap instantsfm vggtmu_ref vggtmu_raw      (after benchmarks/sfm/run.py and vggt_mu.py on m360 and nvs4)
+  .venv/bin/python benchmarks/nvs_baselines/prepare.py glomap fastmap instantsfm vggtmu_ref vggtmu_raw      (after benchmarks/sfm/run.py and vggt_mu.py on m360 and nvs4)
 Writes results/nvs/roots/<method>/<scene>/{images_4 -> photos, sparse/0}. vggtmu_raw has no points of its own: it gets our matches triangulated with its cameras."""
 
 import sys, os, struct

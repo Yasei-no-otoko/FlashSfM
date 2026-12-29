@@ -1,28 +1,5 @@
-import numpy as np, os, pycolmap
-from .evalpose_math import umeyama, align
-
-
-def load_gt(scene, names):
-    for p in ("sparse/0", "sparse"):
-        if os.path.exists(os.path.join(scene, p, "images.bin")):
-            break
-    r = pycolmap.Reconstruction(os.path.join(scene, p))
-    by = {os.path.splitext(im.name)[0]: im for im in r.images.values()}
-    R = np.full((len(names), 3, 3), np.nan)
-    t = np.full((len(names), 3), np.nan)
-    f = np.full(len(names), np.nan)
-    wh = np.zeros((len(names), 2))
-    for i, n in enumerate(names):
-        im = by.get(os.path.splitext(n)[0])
-        if im is None:
-            continue
-        T = im.cam_from_world().matrix()
-        R[i] = T[:, :3]
-        t[i] = T[:, 3]
-        c = r.cameras[im.camera_id]
-        f[i] = c.focal_length_x / c.width if c.model.name == "PINHOLE" or True else 0
-        wh[i] = c.width, c.height
-    return R, t, f, r
+import numpy as np
+from .evalpose_math import align
 
 
 def rot_err(A, B):

@@ -2,7 +2,7 @@
 # The experiments of the paper, in this order. One RTX 4090: about a day, most of it for the compared methods.
 # Finished scenes are skipped, so it can be stopped and started again. Run nothing else on the machine meanwhile.
 set -e; cd "$(dirname "$0")/.."; P=.venv/bin/python; IG=toolchain/igs/bin/python; V=toolchain/vggtmu/bin/python; N=results/nvs/roots
-SFM=benchmarks/sfm/run.py; OURS=benchmarks/sfm/ours.py; MU=benchmarks/sfm/vggt_mu.py; NVS=benchmarks/nvs_rivals
+SFM=benchmarks/sfm/run.py; OURS=benchmarks/sfm/ours.py; MU=benchmarks/sfm/vggt_mu.py; NVS=benchmarks/nvs_baselines
 # structure from motion
 $P $OURS fastest,fine m360 nvs4 eth3d_known eth3d tnt --rep 5  # optional, more than 1000 photos per scene: zip mill web
 $P $SFM glomap,instantsfm,fastmap m360 nvs4 tnt  # optional: zip mill web

@@ -5,7 +5,6 @@ import torch, numpy as np, math
 from types import SimpleNamespace as NS
 from . import frontend as F, backend as B
 from .frontend import Timer
-from .lib import call
 
 DEV = "cuda"
 CFG = dict(

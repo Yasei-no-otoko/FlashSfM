@@ -5,7 +5,7 @@ SfM runs with the 'fine' setting; the points are SfM points plus verified dense 
 import sys, os, argparse, math
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import numpy as np, torch
+import torch
 from PIL import Image
 
 DEV = "cuda"
@@ -58,7 +58,6 @@ def view(R, c, X, elev, azim, zoom, W, H, target=None):
     up = -R[:, 1].mean(0)
     up = up / up.norm()
     t = X.median(0)[0] if target is None else target
-    q = c.mean(0) - t
     e1 = (
         R[:, 2].mean(0)
         if (R[:, 2].mean(0) - up * (R[:, 2].mean(0) @ up)).norm() > 0.3
@@ -86,7 +85,6 @@ def draw(r, X, col, a, SS=3):
     W, H = a.width * SS, a.height * SS
     R = r.R[torch.as_tensor(r.reg)]
     c = r.c[torch.as_tensor(r.reg)]
-    near = (torch.cdist(X[torch.randperm(len(X), device=DEV)[:60000]], c).min(1)[0]).median()
     rad = (c - c.median(0)[0]).norm(dim=1).quantile(0.95)
     k = (X - c.median(0)[0]).norm(dim=1) < a.clip * rad
     X, col = X[k], col[k]
@@ -110,6 +108,23 @@ def draw(r, X, col, a, SS=3):
     im = img.view(H, W, 3).permute(2, 0, 1)[None]
     im = torch.nn.functional.avg_pool2d(im, SS)[0]
     return Image.fromarray((im.permute(1, 2, 0) * 255).round().clamp(0, 255).byte().cpu().numpy())
+
+
+def four_views(r, g, path, W=1500, H=1000):
+    """One picture with the solved cameras from four sides (front, back, left, top). r: SfM result, g: trained Gaussians, drawn as colored dots"""
+    with torch.no_grad():
+        size = g.get_scaling.max(1)[0].float()
+        k = (g.get_opacity[:, 0] > 0.15) & (size < size[torch.randperm(len(size), device=size.device)[:1000000]].quantile(0.97))
+        X = g.get_xyz[k].float()
+        col = (0.5 + 0.28209479 * g.get_features[k, 0].float()).clamp(0, 1)
+        out = Image.new("RGB", (2 * W, 2 * H))
+        for i, (elev, azim) in enumerate([(35, 0), (35, 180), (30, 90), (85, 0)]):
+            a = argparse.Namespace(
+                width=W, height=H, elev=elev, azim=azim, zoom=1, cam=0.05, clip=3, bias=0.0, dot=5, bold=True
+            )
+            a.asp = float(r.size[0, 1] / r.size[0, 0])
+            out.paste(draw(r, X, col, a), (i % 2 * W, i // 2 * H))
+    out.save(path)
 
 
 def options(argv):

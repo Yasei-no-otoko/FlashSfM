@@ -8,7 +8,7 @@ sys.path[:0] = [H, H + "/benchmarks/sfm"]
 from data import scenes
 
 J = lambda p: json.load(open(f"{R}/{p}.json")) if os.path.exists(f"{R}/{p}.json") else {}
-RIVALS = dict(glomap="GLOMAP", fastmap="FastMap", instantsfm="InstantSfM", vggtmu_ref="VGGT-μ, refined", vggtmu_raw="VGGT-μ")
+BASELINES = dict(glomap="GLOMAP", fastmap="FastMap", instantsfm="InstantSfM", vggtmu_ref="VGGT-μ, refined", vggtmu_raw="VGGT-μ")
 NV = scenes("m360") + scenes("nvs4")
 
 
@@ -30,7 +30,7 @@ def seconds(m, e, whole):
 def poses():
     sets = (("m360", "Mip-NeRF 360 (9)", True), ("tnt", "Tanks and Temples (21)", False), ("eth3d", "ETH3D (25)", True))
     rows = []
-    for m, name in dict(ours_fastest="**Ours, `fastest`**", ours_fine="**Ours, `fine`**", **RIVALS).items():
+    for m, name in dict(ours_fastest="**Ours, `fastest`**", ours_fine="**Ours, `fine`**", **BASELINES).items():
         D, r = J("sfm/" + m), [name]
         for s, _, whole in sets:
             ks = scenes(s)
@@ -52,7 +52,7 @@ def views():
         ms = np.mean([np.median(x["ms"], 0) for x in d.values()], 0) / 1e3
         q = [np.mean([np.mean(x[k]) for x in d.values()]) for k in ("psnr", "ssim", "lpips")]
         rows.append([f"**Ours, `{v}`**", sec(ms[0]), sec(ms[1] + ms[2]), f"**{sec(ms[3])}**", f"{q[0]:.2f}", f"{q[1]:.3f}", f"{q[2]:.3f}"])
-    for m, name in dict(reference="Reference poses", **RIVALS).items():
+    for m, name in dict(reference="Reference poses", **BASELINES).items():
         d = J("nvs/instantgs_" + m)
         g = lambda q: np.mean([np.mean([e[q] for e in d[k.split("/", 1)[1]]]) for k in NV])
         D = J("sfm/" + m)
