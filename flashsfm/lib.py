@@ -2,7 +2,7 @@
 
 import ctypes, os, torch
 
-_L = ctypes.CDLL(os.path.join(os.path.dirname(__file__), "libflashsfm.so"))
+_L = ctypes.CDLL(os.environ.get("FLASHSFM_LIB", os.path.join(os.path.dirname(__file__), "libflashsfm.so")))
 
 
 def _c(a):

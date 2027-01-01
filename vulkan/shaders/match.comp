@@ -26,6 +26,7 @@ uint half_round(uint sum) {
     return (uint(e-3)<<10)+(m-1024u);
 }
 float halfsim(uint v){return unpackHalf2x16(v>>16).x;}
+float ac(float x){float q=(1.0-clamp(x,0.0,1.0))*0.5;return 2.0*sqrt(q)*(1.00000000000 + q*(0.166666666667 + q*(0.0750000000000 + q*(0.0446428571429 + q*(0.0303819444444 + q*(0.0223721590909 + q*(0.0173527644231 + q*(0.0139648437500 + q*(0.0115518008961 + q*(0.00976160952919 + q*(0.00839033580962 + q*(0.00731252587360 + q*(0.00644721031189 + q*(0.00574003767084 + q*(0.00515330968232 + q*(0.00466014348692 + q*(0.00424090709368 + q*0.00388096455884)))))))))))))))));}
 void main(){
     uint r=gl_WorkGroupID.x,t=gl_LocalInvocationID.x;
     if(r>=pc.na)return;
@@ -45,10 +46,9 @@ void main(){
     }
     if(t==0){
         x=best1[0];y=best2[0];
-        float d1=acos(min(halfsim(x),1.0)),d2=acos(min(halfsim(y),1.0));
+        float d1=ac(halfsim(x)),d2=ac(halfsim(y));
         bool ok=pc.nb>=2 && d1<pc.maxd && d1<pc.ratio*d2;
         best[r]=ok?x:0;
         if(ok)atomicMax(col[x&65535u],(x&0xffff0000u)|r);
     }
 }
-

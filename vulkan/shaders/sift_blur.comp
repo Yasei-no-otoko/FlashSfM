@@ -1,0 +1,33 @@
+#version 460
+// Modified Vulkan port of FlashSfM csrc/sift.cu (Apache-2.0).
+#extension GL_GOOGLE_include_directive : require
+#include "sift_common.glsl"
+layout(local_size_x=256) in;
+shared float tileIn[A][A],tmp[A][T];
+void main(){
+  int img=int(gl_WorkGroupID.z),tx=int(gl_WorkGroupID.x)*T,ty=int(gl_WorkGroupID.y)*T;
+  int w=sizes[img].x>>pc.o,h=sizes[img].y>>pc.o;
+  if(tx>=w||ty>=h)return;
+  int id=int(gl_LocalInvocationID.x),first=pc.o==0?1:0;
+  for(int i=id;i<A*A;i+=256){
+    int y=i/A,x=i%A,gx=clamp(tx+x-R,0,w-1),gy=clamp(ty+y-R,0,h-1);
+    tileIn[y][x]=first!=0?float(byteAt((img*pc.H+gy)*pc.W+gx))*(1.0/255.0):G[pc.prev_off+(img*(pc.H>>(pc.o-1))+2*gy)*pc.prevw+2*gx];
+  }
+  barrier();
+  for(int s=0;s<NS;s++){
+    int r=rad(first,s);
+    for(int i=id;i<(T+2*r)*T;i+=256){
+      int y=i/T+R-r,x=i%T+R;float v=weight(first,s,0)*tileIn[y][x];
+      for(int k=1;k<=r;k++)v+=weight(first,s,k)*(tileIn[y][x-k]+tileIn[y][x+k]);
+      tmp[y][x-R]=v;
+    }
+    barrier();
+    for(int i=id;i<T*T;i+=256){
+      int y=i/T,x=i%T;if(tx+x>=pc.ow||ty+y>=pc.oh)continue;
+      float v=weight(first,s,0)*tmp[y+R][x];
+      for(int k=1;k<=r;k++)v+=weight(first,s,k)*(tmp[y+R-k][x]+tmp[y+R+k][x]);
+      G[pc.g_off+s*pc.npix+(img*pc.oh+ty+y)*pc.ow+tx+x]=v;
+    }
+    barrier();
+  }
+}

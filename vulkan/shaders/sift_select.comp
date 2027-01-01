@@ -1,0 +1,33 @@
+#version 460
+// Modified Vulkan port of FlashSfM csrc/sift.cu (Apache-2.0).
+#extension GL_GOOGLE_include_directive : require
+#include "sift_common.glsl"
+layout(local_size_x=256) in;
+shared int tb;
+void main(){
+  
+  int img = int(gl_WorkGroupID.x), id = int(gl_LocalInvocationID.x);
+  if (id == 0) {
+    int a = 0, b = BINS - 1;
+    for (; b >= 0; b--) {
+      a += hist[img * BINS + b];
+      if (a >= pc.K)
+        break;
+    }
+    tb = b;
+  }
+  barrier();
+  int n = min(ncand[img], pc.M);
+  for (int pass = 0; pass < 2; pass++) {
+    for (int i = id; i < n; i += 256) {
+      vec4 c = cand[img * pc.M + i];
+      int b = min(BINS - 1, int(c.w * 128.f));
+      if (pass == 0 ? b > tb : b == tb) {
+        int j = atomicAdd(nsel[img], 1);
+        if (j < pc.K)
+          sel[img * pc.K + j] = c;
+      }
+    }
+    barrier();
+  }
+}

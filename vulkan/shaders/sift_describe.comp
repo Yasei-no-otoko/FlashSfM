@@ -1,0 +1,153 @@
+#version 460
+// Modified Vulkan port of FlashSfM csrc/sift.cu (Apache-2.0).
+#extension GL_GOOGLE_include_directive : require
+#include "sift_common.glsl"
+layout(local_size_x=64) in;
+shared int h[128],nori,slot;shared float oh[36],ori[2],nrm[32];
+void main(){
+  int img = int(gl_WorkGroupID.y), k = int(gl_WorkGroupID.x), id = int(gl_LocalInvocationID.x), nt = 64;
+  if (k >= min(nsel[img], pc.K))
+    return;
+  vec4 c = sel[img * pc.K + k];
+  int o = min(7, max(0, int(floor(c.w - c.z / 3.f + .5f))));
+  int ow = octw(o), w = sizes[img].x >> o, hh = sizes[img].y >> o;
+  int lv = min(NS - 1, max(0, int(c.z + .5f)));
+  int g = octoff(o) + lv * pc.npix + img * ow * octh(o);
+  float sig = 1.6f * exp2(c.z / 3.f);
+  int xi = int(c.x + .5f), yi = int(c.y + .5f);
+  for (int i = id; i < 36; i += nt)
+    h[i] = 0;
+  barrier();
+  {
+    float sw = 1.5f * sig;
+    int r = max(1, int(3.f * sw));
+    int d = 2 * r + 1;
+    for (int i = id; i < d * d; i += nt) {
+      int x = xi + i % d - r, y = yi + i / d - r;
+      if (x < 1 || y < 1 || x >= w - 1 || y >= hh - 1)
+        continue;
+      float dx = x - c.x, dy = y - c.y, r2 = dx * dx + dy * dy;
+      if (r2 >= r * r + .6f)
+        continue;
+      int p = g + y * ow + x;
+      float gx = .5f * (G[p+1] - G[p+-1]), gy = .5f * (G[p+ow] - G[p+-ow]);
+      float m = sqrt(gx * gx + gy * gy) * exp(-r2 / (2 * sw * sw));
+      float b = atan(gy, gx) * (36.f / 6.2831853f);
+      if (b < 0)
+        b += 36.f;
+      int b0 = int(b - .5f + 36.f) % 36;
+      float f = b - .5f;
+      f -= floor(f);
+      atomicAdd(h[b0], int(m * (1 - f) * 1048576.f));
+      atomicAdd(h[(b0 + 1) % 36], int(m * f * 1048576.f));
+    }
+  }
+  barrier();
+  if (id == 0) {
+    for (int i = 0; i < 36; i++)
+      oh[i] = h[i];
+    float t[36];
+    for (int it = 0; it < 6; it++) {
+      for (int i = 0; i < 36; i++)
+        t[i] = (oh[(i + 35) % 36] + oh[i] + oh[(i + 1) % 36]) / 3.f;
+      for (int i = 0; i < 36; i++)
+        oh[i] = t[i];
+    }
+    float m1 = 0;
+    int i1 = -1;
+    for (int i = 0; i < 36; i++)
+      if (oh[i] > m1)
+        m1 = oh[i], i1 = i;
+    float m2 = 0;
+    int i2 = -1;
+    for (int i = 0; i < 36; i++)
+      if (i != i1 && oh[i] > .8f * m1 && oh[i] > oh[(i + 35) % 36] && oh[i] > oh[(i + 1) % 36] && oh[i] > m2)
+        m2 = oh[i], i2 = i;
+    nori = 0;
+    int id2[2] = int[2](i1, i2);
+    for (int j = 0; j < pc.maxOri; j++)
+      if (id2[j] >= 0) {
+        int i = id2[j];
+        float a = oh[(i + 35) % 36], b = oh[(i + 1) % 36];
+        float di = -.5f * (b - a) / (b + a - 2 * oh[i]);
+        ori[nori++] = (i + di + .5f) * (6.2831853f / 36.f);
+      }
+  }
+  barrier();
+  int no = nori;
+  float sc = float(1 << o);
+  for (int q = 0; q < no; q++) {
+    barrier();
+    for (int i = id; i < 128; i += nt)
+      h[i] = 0;
+    if (id == 0)
+      slot = atomicAdd(ocnt[img], 1);
+    barrier();
+    if (slot >= pc.K)
+      return;
+    float th = ori[q], ct = cos(th), st = sin(th), SB = 3.f * sig, iSB = 1.f / SB;
+    int r = min(60, int(SB * 3.5355339f + .5f));
+    int d = 2 * r + 1;
+    for (int i = id; i < d * d; i += nt) {
+      int x = xi + i % d - r, y = yi + i / d - r;
+      if (x < 1 || y < 1 || x >= w - 1 || y >= hh - 1)
+        continue;
+      float dx = x - c.x, dy = y - c.y;
+      float nx = (ct * dx + st * dy) * iSB, ny = (-st * dx + ct * dy) * iSB;
+      if (abs(nx) >= 2.5f || abs(ny) >= 2.5f)
+        continue;
+      int p = g + y * ow + x;
+      float gx = .5f * (G[p+1] - G[p+-1]), gy = .5f * (G[p+ow] - G[p+-ow]);
+      float m = sqrt(gx * gx + gy * gy) * exp(-(nx * nx + ny * ny) * .125f) * 1048576.f;
+      float a = (atan(gy, gx) - th) * (8.f / 6.2831853f);
+      a -= 8.f * floor(a * .125f);
+      float bx = nx + 1.5f, by = ny + 1.5f;
+      int ix = int(floor(bx)), iy = int(floor(by)), ia = int(a);
+      float fx = bx - ix, fy = by - iy, fa = a - ia;
+      ia &= 7;
+      for (int u = 0; u < 2; u++) {
+        int yy = iy + u;
+        if (yy < 0 || yy > 3)
+          continue;
+        float my = m * (u!=0 ? fy : 1 - fy);
+        for (int v = 0; v < 2; v++) {
+          int xx = ix + v;
+          if (xx < 0 || xx > 3)
+            continue;
+          float mx = my * (v!=0 ? fx : 1 - fx);
+          int base = (yy * 4 + xx) * 8;
+          atomicAdd(h[base + ia], int(mx * (1 - fa)));
+          atomicAdd(h[base + ((ia + 1) & 7)], int(mx * fa));
+        }
+      }
+    }
+    barrier();
+// L2 normalise, clamp .2, then RootSIFT (L1 + sqrt) -> uint8 *512
+#define LANES 32
+    float n2 = 0;
+    if (id < LANES) {
+      for (int i = id; i < 128; i += LANES)
+        n2 += float(h[i]) * h[i];
+      nrm[id] = n2;
+    }
+    barrier();
+    float s2 = 0;
+    for (int i = 0; i < LANES; i++)
+      s2 += nrm[i];
+    barrier();
+    float inv = 1.f / sqrt(s2 + 1e-6f), l1 = 0;
+    if (id < LANES) {
+      for (int i = id; i < 128; i += LANES)
+        l1 += min(h[i] * inv, .2f);
+      nrm[id] = l1;
+    }
+    barrier();
+    float s1 = 0;
+    for (int i = 0; i < LANES; i++)
+      s1 += nrm[i];
+    int dst = img * pc.K + slot;
+    if(id<32){ uint packed=0;for(int k=0;k<4;k++){int i=id*4+k;packed|=uint(min(255.f,512.f*sqrt(min(h[i]*inv,.2f)/(s1+1e-12f))+.5f))<<uint(k*8);}odesc[dst*32+id]=packed;}
+    if (id == 0)
+      okp[dst] = vec4(c.x * sc + .5f, c.y * sc + .5f, sig * sc, th);
+  }
+}

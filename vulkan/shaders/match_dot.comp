@@ -1,0 +1,51 @@
+#version 460
+#extension GL_EXT_integer_dot_product : require
+// Derived from FlashSfM csrc/match.cu (Apache-2.0).
+layout(local_size_x=128) in;
+layout(set=0,binding=0,std430) readonly buffer A { uint a[]; };
+layout(set=0,binding=1,std430) readonly buffer B { uint b[]; };
+layout(set=0,binding=2,std430) writeonly buffer Best { uint best[]; };
+layout(set=0,binding=3,std430) buffer Col { uint col[]; };
+layout(push_constant) uniform PC { uint na; uint nb; float ratio; float maxd; } pc;
+shared uint best1[128],best2[128],query[32];
+uint dot4(uint x,uint y) { return dotPacked4x8EXT(x,y); }
+void add(inout uint x,inout uint y,uint v) {y=max(y,min(x,v)); x=max(x,v);}
+uint half_round(uint sum) {
+    if(sum<16u) return sum<<6;
+    int e=findMSB(sum), sh=e-10;
+    uint m;
+    if(sh<=0) m=sum<<uint(-sh);
+    else {
+        m=sum>>uint(sh);
+        uint rem=sum&((1u<<uint(sh))-1u), mid=1u<<uint(sh-1);
+        if(rem>mid || (rem==mid && (m&1u)!=0)) ++m;
+    }
+    return (uint(e-3)<<10)+(m-1024u);
+}
+float halfsim(uint v){return unpackHalf2x16(v>>16).x;}
+float ac(float x){float q=(1.0-clamp(x,0.0,1.0))*0.5;return 2.0*sqrt(q)*(1.00000000000 + q*(0.166666666667 + q*(0.0750000000000 + q*(0.0446428571429 + q*(0.0303819444444 + q*(0.0223721590909 + q*(0.0173527644231 + q*(0.0139648437500 + q*(0.0115518008961 + q*(0.00976160952919 + q*(0.00839033580962 + q*(0.00731252587360 + q*(0.00644721031189 + q*(0.00574003767084 + q*(0.00515330968232 + q*(0.00466014348692 + q*(0.00424090709368 + q*0.00388096455884)))))))))))))))));}
+void main(){
+    uint r=gl_WorkGroupID.x,t=gl_LocalInvocationID.x;
+    if(r>=pc.na)return;
+    if(t<32)query[t]=a[r*32+t];
+    barrier();
+    uint x=0,y=0;
+    for(uint c=t;c<pc.nb;c+=128){
+        uint sum=0;
+        for(uint i=0;i<32;i++)sum+=dot4(query[i],b[c*32+i]);
+        uint v=(half_round(sum)<<16)|c;
+        add(x,y,v);
+    }
+    best1[t]=x;best2[t]=y;barrier();
+    for(uint s=64;s>0;s>>=1){
+        if(t<s){uint z=best1[t+s];best2[t]=max(min(best1[t],z),max(best2[t],best2[t+s]));best1[t]=max(best1[t],z);}
+        barrier();
+    }
+    if(t==0){
+        x=best1[0];y=best2[0];
+        float d1=ac(halfsim(x)),d2=ac(halfsim(y));
+        bool ok=pc.nb>=2 && d1<pc.maxd && d1<pc.ratio*d2;
+        best[r]=ok?x:0;
+        if(ok)atomicMax(col[x&65535u],(x&0xffff0000u)|r);
+    }
+}

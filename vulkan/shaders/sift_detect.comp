@@ -1,0 +1,84 @@
+#version 460
+// Modified Vulkan port of FlashSfM csrc/sift.cu (Apache-2.0).
+#extension GL_GOOGLE_include_directive : require
+#include "sift_common.glsl"
+layout(local_size_x=32,local_size_y=8) in;
+void main(){
+  int img = int(gl_WorkGroupID.z), x0 = int(gl_GlobalInvocationID.x), y0 = int(gl_GlobalInvocationID.y);
+  int w = sizes[img].x >> pc.o, h = sizes[img].y >> pc.o;
+  if (x0 < 1 || y0 < 1 || x0 >= w - 1 || y0 >= h - 1)
+    return;
+  int g = pc.g_off + img * pc.ow * pc.oh;
+#define D(s, y, x) (G[g+((s) + 1) * pc.npix + (y) * pc.ow + (x)] - G[g+(s) * pc.npix + (y) * pc.ow + (x)])
+  float c[NS];
+  for (int s = 0; s < NS; s++)
+    c[s] = G[g+s * pc.npix + y0 * pc.ow + x0];
+  for (int s0 = 1; s0 <= NS - 3; s0++) {
+    float v = c[s0 + 1] - c[s0];
+    if (abs(v) < 0.8f * pc.peak)
+      continue;
+    float dn = c[s0] - c[s0 - 1], up = c[s0 + 2] - c[s0 + 1];
+    bool mx = v > 0;
+    float sg = mx ? 1.f : -1.f;
+    float a = v * sg;
+    if (dn * sg >= a || up * sg >= a)
+      continue;
+    bool ok = true;
+    for (int ds = 0; ds < 3 && ok; ds++) {
+      int s = s0 + (ds == 0 ? 0 : (ds == 1 ? -1 : 1));
+      for (int dy = -1; dy <= 1 && ok; dy++)
+        for (int dx = -1; dx <= 1; dx++) {
+          if (dx==0 && dy==0)
+            continue;
+          if (D(s, y0 + dy, x0 + dx) * sg >= a) {
+            ok = false;
+            break;
+          }
+        }
+    }
+    if (!ok)
+      continue;
+    int x = x0, y = y0, s = s0;
+    float ox = 0, oy = 0, os = 0, val = 0;
+    bool conv = false;
+    for (int it = 0; it < 5; it++) {
+      float d = D(s, y, x);
+      float gx = .5f * (D(s, y, x + 1) - D(s, y, x - 1)), gy = .5f * (D(s, y + 1, x) - D(s, y - 1, x)),
+            gs = .5f * (D(s + 1, y, x) - D(s - 1, y, x));
+      float xx = D(s, y, x + 1) + D(s, y, x - 1) - 2 * d, yy = D(s, y + 1, x) + D(s, y - 1, x) - 2 * d,
+            ss = D(s + 1, y, x) + D(s - 1, y, x) - 2 * d;
+      float xy = .25f * (D(s, y + 1, x + 1) - D(s, y + 1, x - 1) - D(s, y - 1, x + 1) + D(s, y - 1, x - 1));
+      float xs = .25f * (D(s + 1, y, x + 1) - D(s + 1, y, x - 1) - D(s - 1, y, x + 1) + D(s - 1, y, x - 1));
+      float ys = .25f * (D(s + 1, y + 1, x) - D(s + 1, y - 1, x) - D(s - 1, y + 1, x) + D(s - 1, y - 1, x));
+      float c00 = yy * ss - ys * ys, c01 = xs * ys - xy * ss, c02 = xy * ys - xs * yy;
+      float det = xx * c00 + xy * c01 + xs * c02;
+      if (abs(det) < 1e-20f)
+        break;
+      float id = -1.f / det;
+      ox = id * (c00 * gx + c01 * gy + c02 * gs);
+      oy = id * (c01 * gx + (xx * ss - xs * xs) * gy + (xy * xs - xx * ys) * gs);
+      os = id * (c02 * gx + (xy * xs - xx * ys) * gy + (xx * yy - xy * xy) * gs);
+      int mxs = int(ox > .6f && x < w - 2) - int(ox < -.6f && x > 1), mys = int(oy > .6f && y < h - 2) - int(oy < -.6f && y > 1);
+      if (mxs==0 && mys==0) {
+        val = d + .5f * (gx * ox + gy * oy + gs * os);
+        float tr = xx + yy, dt = xx * yy - xy * xy;
+        conv = abs(ox) < 1.5f && abs(oy) < 1.5f && abs(os) < 1.5f && abs(val) > pc.peak && dt > 0 &&
+               tr * tr * pc.edge < (pc.edge + 1) * (pc.edge + 1) * dt;
+        break;
+      }
+      x += mxs;
+      y += mys;
+    }
+    if (!conv)
+      continue;
+    float sf = s + os;
+    if (sf < 0 || sf > NS - 1)
+      continue;
+    int i = atomicAdd(ncand[img], 1);
+    if (i < pc.M) {
+      float key = pc.o + sf / 3.f;
+      cand[img * pc.M + i] = vec4(x + ox, y + oy, sf, key);
+      atomicAdd(hist[img * BINS + min(BINS - 1, int(key * 128.f))], 1);
+    }
+  }
+}

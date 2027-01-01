@@ -1,0 +1,26 @@
+#version 460
+// Port of lock-free union-find in FlashSfM csrc/match.cu (Apache-2.0).
+layout(local_size_x=256) in;
+layout(set=0,binding=0,std430) buffer Roots { uint L[]; };
+layout(set=0,binding=1,std430) readonly buffer Pairs { uvec2 pairs[]; };
+layout(set=0,binding=2,std430) readonly buffer Matches { uvec2 matches[]; };
+layout(set=0,binding=3,std430) readonly buffer Inliers { uint inliers[]; };
+layout(set=0,binding=4,std430) readonly buffer Count { uint nm[]; };
+layout(set=0,binding=5,std430) readonly buffer Use { uint use[]; };
+layout(push_constant) uniform PC{uint n,K,M,P,mode,pad0,pad1,pad2;}pc;
+uint readRoot(uint x){return atomicAdd(L[x],0u);}
+uint root(uint x){
+    uint p=readRoot(x);
+    while(p!=x){uint g=readRoot(p);if(g!=p)atomicMin(L[x],g);x=p;p=g==p?p:g;if(readRoot(p)==p)return p;}
+    return p;
+}
+void main(){
+    uint id=gl_GlobalInvocationID.x;
+    if(pc.mode==0){if(id<pc.n)L[id]=id;return;}
+    if(pc.mode==2){if(id<pc.n){uint r=root(id);atomicMin(L[id],r);}return;}
+    uint p=id/pc.M,m=id%pc.M;
+    if(p>=pc.P||m>=nm[p]||use[p]==0||inliers[id]==0)return;
+    uint a=pairs[p].x*pc.K+matches[id].x,b=pairs[p].y*pc.K+matches[id].y;
+    if(a>=pc.n||b>=pc.n)return;
+    while(true){a=root(a);b=root(b);if(a==b)return;if(a<b){uint t=a;a=b;b=t;}if(atomicCompSwap(L[a],a,b)==a)return;}
+}
