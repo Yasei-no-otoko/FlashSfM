@@ -68,3 +68,18 @@ Same original scenes and fastest settings; 1 warm-up + 5 measured repetitions, f
 
 All 5 room and kitchen repetitions registered every camera on both variants. Bicycle registered 193–194 of 194 on both variants with the same distribution. Floating-point summation order and RANSAC variation are expected; these are not bitwise equivalent outputs. This is a 3-scene pilot, not the paper's 9-scene mean or full image-to-Gaussians benchmark. Full evaluation is pending.
 Raw results: results/rdna_native_atomic_pilot/.
+## Full native-atomic benchmark (26 cases / 130 measured runs)
+The opt-in native floating atomic path was evaluated on every original scene and both presets. Same one warm-up and five measured repetitions per scene; median latency, mean AUC, then unweighted scene means. Baseline is the earlier published HIP benchmark; external RTX 4090 paper values are not locally measured.
+
+| Dataset / preset | Default HIP seconds | Native RDNA atomic seconds | Speedup | AUC1 / AUC5 (native) |
+|---|---:|---:|---:|---:|
+| Mip-NeRF 360 (9), Fastest | 5.7826 | 2.0563 | 2.81x | 89.8437 / 97.8804 |
+| Mip-NeRF 360 (9), Fine | 10.5607 | 3.8253 | 2.76x | 91.9812 / 98.3679 |
+| All 13, Fastest | 5.4487 | 2.0430 | 2.67x | 89.0812 / 97.6078 |
+| All 13, Fine | 9.4810 | 3.8564 | 2.46x | 90.7674 / 97.9763 |
+
+Registration mean summed across M360 scenes 1939.4/1940 (Fastest), 1940/1940 (Fine), compared with baseline 1939.2/1940 and 1940/1940. All 13 registered 2979.0/2980 (Fastest), 2979.4/2980 (Fine). Slight stochastic AUC/registration fluctuations expected; not bit-exact.
+
+M360 Fastest measured 2.0563s vs paper RTX 4090 0.42s: **20.42% of desktop GPU speed** (56.80% of theoretical peak FP32 ratio 29.7/82.6=35.96%). The FP32-only illustrative equal-efficiency time would be 1.17s; this is not a performance guarantee. Fine measured 3.8253s vs paper 0.63s, 16.47% of RTX 4090 speed. No claim of reaching theory-normalized parity. Includes image decoding; no Gaussian training.
+
+See [scene CSV](vulkan/benchmarks/rdna_native_atomic_scenes.csv), [raw 130 runs](vulkan/benchmarks/rdna_native_atomic_raw.json), [summary](vulkan/benchmarks/rdna_native_atomic_summary.json), and [aggregator](vulkan/benchmarks/aggregate_atomic.py).
