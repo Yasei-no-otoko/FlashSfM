@@ -1,0 +1,334 @@
+{
+  "rows": [
+    {
+      "scene": "bicycle",
+      "setting": "fastest",
+      "seconds": 1.050608999794349,
+      "auc1": 90.31270162075258,
+      "auc5": 97.18343236458452,
+      "registered_min": 193,
+      "registered_max": 193,
+      "n": 194,
+      "decode_seconds": 0.23032160010188818
+    },
+    {
+      "scene": "bicycle",
+      "setting": "fine",
+      "seconds": 1.3783649001270533,
+      "auc1": 93.91491333972027,
+      "auc5": 98.7499356116789,
+      "registered_min": 194,
+      "registered_max": 194,
+      "n": 194,
+      "decode_seconds": 0.22133189998567104
+    },
+    {
+      "scene": "bonsai",
+      "setting": "fastest",
+      "seconds": 2.0636265999637544,
+      "auc1": 84.3694917183924,
+      "auc5": 96.87323911159052,
+      "registered_min": 292,
+      "registered_max": 292,
+      "n": 292,
+      "decode_seconds": 0.38182369992136955
+    },
+    {
+      "scene": "bonsai",
+      "setting": "fine",
+      "seconds": 2.7736911999527365,
+      "auc1": 88.51640964142584,
+      "auc5": 97.70328192828515,
+      "registered_min": 292,
+      "registered_max": 292,
+      "n": 292,
+      "decode_seconds": 0.39091780013404787
+    },
+    {
+      "scene": "counter",
+      "setting": "fastest",
+      "seconds": 1.6075796999502927,
+      "auc1": 96.35292536570824,
+      "auc5": 99.27058507314165,
+      "registered_min": 240,
+      "registered_max": 240,
+      "n": 240,
+      "decode_seconds": 0.3484175999183208
+    },
+    {
+      "scene": "counter",
+      "setting": "fine",
+      "seconds": 2.15905570005998,
+      "auc1": 97.92975762591755,
+      "auc5": 99.5859515251835,
+      "registered_min": 240,
+      "registered_max": 240,
+      "n": 240,
+      "decode_seconds": 0.3697579000145197
+    },
+    {
+      "scene": "db/drjohnson",
+      "setting": "fastest",
+      "seconds": 1.4210245998110622,
+      "auc1": 78.91130134949532,
+      "auc5": 94.91605898841473,
+      "registered_min": 262,
+      "registered_max": 263,
+      "n": 263,
+      "decode_seconds": 0.2672316001262516
+    },
+    {
+      "scene": "db/drjohnson",
+      "setting": "fine",
+      "seconds": 1.930337900063023,
+      "auc1": 82.08520117206507,
+      "auc5": 95.53848601787149,
+      "registered_min": 262,
+      "registered_max": 263,
+      "n": 263,
+      "decode_seconds": 0.28002150007523596
+    },
+    {
+      "scene": "db/playroom",
+      "setting": "fastest",
+      "seconds": 1.1746797999367118,
+      "auc1": 81.00626016835473,
+      "auc5": 95.34511726934525,
+      "registered_min": 225,
+      "registered_max": 225,
+      "n": 225,
+      "decode_seconds": 0.2329620998352766
+    },
+    {
+      "scene": "db/playroom",
+      "setting": "fine",
+      "seconds": 1.5189446001313627,
+      "auc1": 81.67967646019491,
+      "auc5": 95.58245954425054,
+      "registered_min": 225,
+      "registered_max": 225,
+      "n": 225,
+      "decode_seconds": 0.23289840016514063
+    },
+    {
+      "scene": "flowers",
+      "setting": "fastest",
+      "seconds": 0.9212768001016229,
+      "auc1": 87.14751859841888,
+      "auc5": 97.39498472701707,
+      "registered_min": 173,
+      "registered_max": 173,
+      "n": 173,
+      "decode_seconds": 0.2126929999794811
+    },
+    {
+      "scene": "flowers",
+      "setting": "fine",
+      "seconds": 1.3055676000658423,
+      "auc1": 90.16029980603646,
+      "auc5": 98.00646694384302,
+      "registered_min": 173,
+      "registered_max": 173,
+      "n": 173,
+      "decode_seconds": 0.22643720009364188
+    },
+    {
+      "scene": "garden",
+      "setting": "fastest",
+      "seconds": 1.1217119998764247,
+      "auc1": 97.05774647831304,
+      "auc5": 99.41154929566261,
+      "registered_min": 185,
+      "registered_max": 185,
+      "n": 185,
+      "decode_seconds": 0.2704984999727458
+    },
+    {
+      "scene": "garden",
+      "setting": "fine",
+      "seconds": 1.5225002001971006,
+      "auc1": 98.18889046683479,
+      "auc5": 99.63777809336696,
+      "registered_min": 185,
+      "registered_max": 185,
+      "n": 185,
+      "decode_seconds": 0.2778994000982493
+    },
+    {
+      "scene": "kitchen",
+      "setting": "fastest",
+      "seconds": 2.215848400024697,
+      "auc1": 94.56373290008872,
+      "auc5": 98.91274658001775,
+      "registered_min": 279,
+      "registered_max": 279,
+      "n": 279,
+      "decode_seconds": 0.4578247000463307
+    },
+    {
+      "scene": "kitchen",
+      "setting": "fine",
+      "seconds": 2.7999118000734597,
+      "auc1": 95.13578989289844,
+      "auc5": 99.02715797857968,
+      "registered_min": 279,
+      "registered_max": 279,
+      "n": 279,
+      "decode_seconds": 0.47627760004252195
+    },
+    {
+      "scene": "room",
+      "setting": "fastest",
+      "seconds": 2.551214300096035,
+      "auc1": 87.74541160049306,
+      "auc5": 97.53771496042361,
+      "registered_min": 311,
+      "registered_max": 311,
+      "n": 311,
+      "decode_seconds": 0.4158723000437021
+    },
+    {
+      "scene": "room",
+      "setting": "fine",
+      "seconds": 2.874671099940315,
+      "auc1": 91.06008268519787,
+      "auc5": 98.19725623337773,
+      "registered_min": 311,
+      "registered_max": 311,
+      "n": 311,
+      "decode_seconds": 0.40259700012393296
+    },
+    {
+      "scene": "stump",
+      "setting": "fastest",
+      "seconds": 0.6551750998478383,
+      "auc1": 92.35161073924844,
+      "auc5": 98.428951162339,
+      "registered_min": 125,
+      "registered_max": 125,
+      "n": 125,
+      "decode_seconds": 0.16518050013110042
+    },
+    {
+      "scene": "stump",
+      "setting": "fine",
+      "seconds": 0.8823752000462264,
+      "auc1": 95.92178080379124,
+      "auc5": 99.16615830214582,
+      "registered_min": 125,
+      "registered_max": 125,
+      "n": 125,
+      "decode_seconds": 0.176916099851951
+    },
+    {
+      "scene": "tandt/train",
+      "setting": "fastest",
+      "seconds": 1.789533100090921,
+      "auc1": 93.51096924740295,
+      "auc5": 98.67036560523661,
+      "registered_min": 301,
+      "registered_max": 301,
+      "n": 301,
+      "decode_seconds": 0.20152969984337687
+    },
+    {
+      "scene": "tandt/train",
+      "setting": "fine",
+      "seconds": 1.946225699968636,
+      "auc1": 93.60898108586542,
+      "auc5": 98.69053318515175,
+      "registered_min": 301,
+      "registered_max": 301,
+      "n": 301,
+      "decode_seconds": 0.2053815999533981
+    },
+    {
+      "scene": "tandt/truck",
+      "setting": "fastest",
+      "seconds": 1.2001964999362826,
+      "auc1": 96.05075991973314,
+      "auc5": 99.20738670024767,
+      "registered_min": 251,
+      "registered_max": 251,
+      "n": 251,
+      "decode_seconds": 0.1716186001431197
+    },
+    {
+      "scene": "tandt/truck",
+      "setting": "fine",
+      "seconds": 1.525322400033474,
+      "auc1": 96.06028557496377,
+      "auc5": 99.20929469397231,
+      "registered_min": 251,
+      "registered_max": 251,
+      "n": 251,
+      "decode_seconds": 0.18166709993965924
+    },
+    {
+      "scene": "treehill",
+      "setting": "fastest",
+      "seconds": 0.8176114000380039,
+      "auc1": 77.49687930164532,
+      "auc5": 95.36703074115702,
+      "registered_min": 141,
+      "registered_max": 141,
+      "n": 141,
+      "decode_seconds": 0.21913419989868999
+    },
+    {
+      "scene": "treehill",
+      "setting": "fine",
+      "seconds": 1.106776500120759,
+      "auc1": 78.94066051564991,
+      "auc5": 95.60229649974418,
+      "registered_min": 141,
+      "registered_max": 141,
+      "n": 141,
+      "decode_seconds": 0.18237569998018444
+    }
+  ],
+  "aggregate": [
+    {
+      "setting": "fastest",
+      "scope": "m360",
+      "scenes": 9,
+      "seconds": 1.4449614777436688,
+      "auc1": 89.71089092478452,
+      "auc5": 97.82002600177042,
+      "decode_seconds": 0.30019623333484763
+    },
+    {
+      "setting": "fastest",
+      "scope": "all13",
+      "scenes": 13,
+      "seconds": 1.430006715343692,
+      "auc1": 88.99056223138821,
+      "auc5": 97.57839712147523,
+      "decode_seconds": 0.27500831538166565
+    },
+    {
+      "setting": "fine",
+      "scope": "m360",
+      "scenes": 9,
+      "seconds": 1.866990466731497,
+      "auc1": 92.19650941971915,
+      "auc5": 98.40847590180054,
+      "decode_seconds": 0.30272340003608
+    },
+    {
+      "setting": "fine",
+      "scope": "all13",
+      "scenes": 13,
+      "seconds": 1.8249034462138438,
+      "auc1": 91.01559454388935,
+      "auc5": 98.05361973518855,
+      "decode_seconds": 0.2788060923429349
+    }
+  ],
+  "preset_settings": {
+    "fastest": "upstream default",
+    "fine": "K=8192 KM=4096 KW=8192"
+  },
+  "device": "Ryzen AI Max+ 395/Radeon 8060S",
+  "backend": "Vulkan cooperative matrix descriptor voting/matching + ROCm 10.4 HIP native atomic geometry; camera poses only"
+}
