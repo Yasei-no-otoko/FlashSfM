@@ -32,7 +32,7 @@ struct Ctx{
  }
  Ctx(const char* spv,uint32_t slots=4,uint32_t pcsize=16){
   cooperative=std::string(spv).find("batch_match_coop.spv")!=std::string::npos;
-  byte_storage=cooperative||std::string(spv).find("dense.spv")!=std::string::npos;
+  byte_storage=cooperative||std::string(spv).find("dense.spv")!=std::string::npos||std::string(spv).find("igs_loss_moments.spv")!=std::string::npos;
   VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};app.apiVersion=VK_API_VERSION_1_3;VkInstanceCreateInfo ici{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};ici.pApplicationInfo=&app;ck(vkCreateInstance(&ici,nullptr,&ins),"instance");
   uint32_t n=0;ck(vkEnumeratePhysicalDevices(ins,&n,nullptr),"enumerate");std::vector<VkPhysicalDevice> devs(n);ck(vkEnumeratePhysicalDevices(ins,&n,devs.data()),"enumerate");
   for(auto d:devs){VkPhysicalDeviceProperties p;vkGetPhysicalDeviceProperties(d,&p);if(p.vendorID==0x1002){phy=d;props=p;break;}}if(!phy)throw std::runtime_error("AMD Vulkan device not found");
@@ -261,3 +261,44 @@ struct DenseCtx:Ctx{
 API void* fs_vk_dense_create(const char*p){try{return new DenseCtx(p);}catch(const std::exception&e){err=e.what();return nullptr;}}
 API void fs_vk_dense_destroy(void*p){delete static_cast<DenseCtx*>(p);}
 API int fs_vk_dense(void*p,const uint8_t*rgb,int N,int W,int H,const float*cam,const int*size,const int*nbr,int V,const int*optr,const float*obs,int S,float step,int hyp,uint32_t seed,float*out,double*tim){try{return static_cast<DenseCtx*>(p)->solve(rgb,N,W,H,cam,size,nbr,V,optr,obs,S,step,hyp,seed,out,tim);}catch(const std::exception&e){err=e.what();return -1;}}
+
+// Experimental InstantGS training loss: 3x3 SSIM coefficients + packed half2 gradient.
+// Both passes use one command buffer and GPU-owned intermediate coefficients.
+struct IgsLossCtx:Ctx{
+ VkPipeline grad{};
+ IgsLossCtx(const char*mp,const char*gp):Ctx(mp,4,40){
+  std::ifstream f(gp,std::ios::binary|std::ios::ate);if(!f)throw std::runtime_error("cannot open gradient SPIR-V");auto sz=f.tellg();
+  if(sz<=0||sz%4!=0)throw std::runtime_error("bad gradient SPIR-V");
+  std::vector<uint32_t>code(size_t(sz)/4);f.seekg(0);f.read(reinterpret_cast<char*>(code.data()),sz);
+  VkShaderModuleCreateInfo si{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};si.codeSize=code.size()*4;si.pCode=code.data();VkShaderModule m;ck(vkCreateShaderModule(dev,&si,nullptr,&m),"gradient module");
+  VkComputePipelineCreateInfo ci{VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO};ci.stage={VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO};ci.stage.stage=VK_SHADER_STAGE_COMPUTE_BIT;ci.stage.module=m;ci.stage.pName="main";ci.layout=pl;
+  VkResult rc=vkCreateComputePipelines(dev,VK_NULL_HANDLE,1,&ci,nullptr,&grad);vkDestroyShaderModule(dev,m,nullptr);ck(rc,"gradient pipeline");
+ }
+ ~IgsLossCtx(){if(grad)vkDestroyPipeline(dev,grad,nullptr);}
+ int run(const uint32_t*pix,const uint8_t*target,int N,int C,int H,int W,float C1,float C2,float l1,float dssim,float l2,float scale,uint32_t*out,double*tim){
+  if(!pix||!target||!out||!tim||N<1||C<1||H<1||W<1||C1<=0||C2<=0)return -2;
+  uint64_t n=uint64_t(N)*C*H*W,np=uint64_t(N)*C*((H+1)/2)*W;
+  if(n>INT32_MAX||np>INT32_MAX||(n+127)/128>props.limits.maxComputeWorkGroupCount[0]||(np+127)/128>props.limits.maxComputeWorkGroupCount[0])return -2;
+  auto start=std::chrono::steady_clock::now();
+  VkDeviceSize sizes[]={np*4,n,n*16,np*4};for(int j=0;j<4;j++){if(sizes[j]>props.limits.maxStorageBufferRange)return -2;alloc(bufs[j],sizes[j],j==3);}
+  memcpy(bufs[0].p,pix,size_t(sizes[0]));memcpy(bufs[1].p,target,size_t(sizes[1]));
+  VkDescriptorBufferInfo bi[4]{};VkWriteDescriptorSet wr[4]{};
+  for(uint32_t j=0;j<4;j++){bi[j]={bufs[j].b,0,sizes[j]};wr[j]={VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};wr[j].dstSet=ds;wr[j].dstBinding=j;wr[j].descriptorCount=1;wr[j].descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;wr[j].pBufferInfo=&bi[j];}vkUpdateDescriptorSets(dev,4,wr,0,nullptr);
+  struct PC{int N,C,H,W;float C1,C2,l1,dssim,l2,scale;};PC pc{N,C,H,W,C1,C2,l1,dssim,l2,scale};
+  ck(vkResetCommandBuffer(cb,0),"reset");VkCommandBufferBeginInfo binfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};binfo.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;ck(vkBeginCommandBuffer(cb,&binfo),"begin");
+  if(timing){vkCmdResetQueryPool(cb,qp,0,2);vkCmdWriteTimestamp(cb,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,qp,0);}
+  vkCmdBindDescriptorSets(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pl,0,1,&ds,0,nullptr);vkCmdPushConstants(cb,pl,VK_SHADER_STAGE_COMPUTE_BIT,0,sizeof(pc),&pc);
+  vkCmdBindPipeline(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pipe);vkCmdDispatch(cb,uint32_t((n+127)/128),1,1);
+  VkMemoryBarrier mb{VK_STRUCTURE_TYPE_MEMORY_BARRIER};mb.srcAccessMask=VK_ACCESS_SHADER_WRITE_BIT;mb.dstAccessMask=VK_ACCESS_SHADER_READ_BIT;vkCmdPipelineBarrier(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,0,1,&mb,0,nullptr,0,nullptr);
+  vkCmdBindPipeline(cb,VK_PIPELINE_BIND_POINT_COMPUTE,grad);vkCmdDispatch(cb,uint32_t((np+127)/128),1,1);
+  if(timing)vkCmdWriteTimestamp(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,qp,1);
+  mb.dstAccessMask=VK_ACCESS_HOST_READ_BIT;vkCmdPipelineBarrier(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_HOST_BIT,0,1,&mb,0,nullptr,0,nullptr);ck(vkEndCommandBuffer(cb),"end");
+  ck(vkResetFences(dev,1,&fence),"reset fence");VkSubmitInfo sub{VK_STRUCTURE_TYPE_SUBMIT_INFO};sub.commandBufferCount=1;sub.pCommandBuffers=&cb;ck(vkQueueSubmit(q,1,&sub,fence),"submit");ck(vkWaitForFences(dev,1,&fence,VK_TRUE,UINT64_MAX),"wait");
+  tim[0]=-1;if(timing){uint64_t ts[2];ck(vkGetQueryPoolResults(dev,qp,0,2,sizeof(ts),ts,8,VK_QUERY_RESULT_64_BIT|VK_QUERY_RESULT_WAIT_BIT),"timestamp read");tim[0]=double(ts[1]-ts[0])*props.limits.timestampPeriod/1e6;}
+  memcpy(out,bufs[3].p,size_t(sizes[3]));tim[1]=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();return 0;
+ }
+};
+API void* fs_vk_igs_loss_create(const char*m,const char*g){try{return new IgsLossCtx(m,g);}catch(const std::exception&e){err=e.what();return nullptr;}}
+API void fs_vk_igs_loss_destroy(void*p){delete static_cast<IgsLossCtx*>(p);}
+API int fs_vk_igs_loss(void*p,const uint32_t*pix,const uint8_t*target,int N,int C,int H,int W,float c1,float c2,float l1,float dssim,float l2,float scale,uint32_t*out,double*tim){try{return static_cast<IgsLossCtx*>(p)->run(pix,target,N,C,H,W,c1,c2,l1,dssim,l2,scale,out,tim);}catch(const std::exception&e){err=e.what();return -1;}}
+

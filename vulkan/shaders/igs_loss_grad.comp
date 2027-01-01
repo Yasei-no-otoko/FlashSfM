@@ -1,0 +1,37 @@
+#version 460
+#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require
+#extension GL_EXT_shader_8bit_storage : require
+layout(local_size_x=128) in;
+layout(set=0,binding=0,std430) readonly buffer P {uint pix[];};
+layout(set=0,binding=1,std430) readonly buffer T {uint8_t gt[];};
+layout(set=0,binding=2,std430) readonly buffer M {vec4 coefficients[];};
+layout(set=0,binding=3,std430) writeonly buffer O {uint gradient[];};
+layout(push_constant) uniform PC {int N,C,H,W;float C1,C2,lambdaL1,lambdaDSSIM,lambdaL2,gradientScale;} pc;
+const float EDGE=0.307801329123,MID=0.384397341753;
+float weight(int i){return i==0?MID:EDGE;}
+float g(int plane,int x,int y,float value){
+ float target=float(gt[(plane*pc.H+y)*pc.W+x])*(1./255.),delta=value-target;
+ vec3 a=vec3(0);
+ for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){
+  int xx=x+k,yy=y+j;if(xx<0||xx>=pc.W||yy<0||yy>=pc.H)continue;
+  a+=weight(j)*weight(k)*coefficients[(plane*pc.H+yy)*pc.W+xx].xyz;
+ }
+ float deriv=-2.*pc.lambdaDSSIM*(a.x+value*a.y+target*a.z)+pc.lambdaL1*sign(delta)+2.*pc.lambdaL2*delta;
+ return deriv*(pc.gradientScale/float(pc.N*pc.C*pc.H*pc.W));
+}
+// GLSL packHalf2x16 rounding is implementation-defined. Match CUDA's RNE explicitly.
+uint halfRNE(float x){
+ uint bits=floatBitsToUint(x),sg=(bits>>16)&0x8000u,e=(bits>>23)&255u,m=bits&0x7fffffu;
+ if(e==255u)return sg|0x7c00u|(m!=0u?0x0200u:0u);
+ int he=int(e)-112;
+ if(he>=31)return sg|0x7c00u;
+ if(he<=0){if(he < -10)return sg;m|=0x800000u;int sh=14-he;uint q=m>>sh,rem=m&((1u<<sh)-1u),halfway=1u<<(sh-1);if(rem>halfway||(rem==halfway&&(q&1u)!=0u))q++;return sg|q;}
+ uint q=m>>13,rem=m&8191u;if(rem>4096u||(rem==4096u&&(q&1u)!=0u))q++;
+ return sg|((uint(he)<<10)+q);
+}
+void main(){
+ int id=int(gl_GlobalInvocationID.x),rows=(pc.H+1)/2,stride=rows*pc.W;if(id>=pc.N*pc.C*stride)return;
+ int x=id%pc.W,y=(id/pc.W%rows)*2,plane=id/stride;vec2 value=unpackHalf2x16(pix[id]);
+ gradient[id]=halfRNE(g(plane,x,y,value.x)) | (halfRNE(y+1<pc.H?g(plane,x,y+1,value.y):0.) << 16);
+}
+

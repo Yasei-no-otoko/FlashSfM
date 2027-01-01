@@ -1,0 +1,56 @@
+[
+  {
+    "shape": [
+      2,
+      3,
+      17,
+      19
+    ],
+    "loss": 0.6709776069056141,
+    "max_error": 0.0001202680718088156,
+    "rmse": 2.997250990840297e-05,
+    "max_reference_gradient": 0.37474883626187344,
+    "fp16_reference_exact": 0.9974200206398349,
+    "finite_difference_max_error": 1.0458194657503306e-09,
+    "vk_gpu_wall_ms_median": [
+      0.0212,
+      0.1714
+    ]
+  },
+  {
+    "shape": [
+      2,
+      3,
+      18,
+      21
+    ],
+    "loss": 0.6777008402696542,
+    "max_error": 0.00010445861429619896,
+    "rmse": 2.4759779850437507e-05,
+    "max_reference_gradient": 0.32229570723539813,
+    "fp16_reference_exact": 0.9977954144620811,
+    "finite_difference_max_error": 1.044457985377445e-09,
+    "vk_gpu_wall_ms_median": [
+      0.02152,
+      0.1918
+    ]
+  },
+  {
+    "shape": [
+      4,
+      3,
+      180,
+      320
+    ],
+    "loss": 0.7300389543587137,
+    "max_error": 4.769125321638871e-07,
+    "rmse": 8.986887866012122e-08,
+    "max_reference_gradient": 0.001556618197817967,
+    "fp16_reference_exact": 0.9994690393518518,
+    "finite_difference_max_error": null,
+    "vk_gpu_wall_ms_median": [
+      0.13476,
+      0.8577
+    ]
+  }
+]

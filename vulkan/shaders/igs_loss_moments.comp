@@ -1,0 +1,34 @@
+#version 460
+#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require
+#extension GL_EXT_shader_8bit_storage : require
+// InstantGS (Apache-2.0) 3x3 zero-padded SSIM moment derivative reference port.
+// Input FP16 x in original vertical half2 packing; RGB target planar uint8.
+// Output dSSIM coefficients; actual gradient applied by second shader.
+layout(local_size_x=128) in;
+layout(set=0,binding=0,std430) readonly buffer P {uint pix[];};
+layout(set=0,binding=1,std430) readonly buffer T {uint8_t gt[];};
+layout(set=0,binding=2,std430) writeonly buffer M {vec4 coefficients[];};
+layout(push_constant) uniform PC {int N,C,H,W;float C1,C2,lambdaL1,lambdaDSSIM,lambdaL2,gradientScale;} pc;
+const float EDGE=0.307801329123,MID=0.384397341753;
+float weight(int i){return i==0?MID:EDGE;}
+float xread(int plane,int x,int y){
+ if(x<0||x>=pc.W||y<0||y>=pc.H)return 0.;
+ int stride=(pc.H+1)/2*pc.W;
+ vec2 v=unpackHalf2x16(pix[plane*stride+(y/2)*pc.W+x]);return v[y%2];
+}
+float yread(int plane,int x,int y){if(x<0||x>=pc.W||y<0||y>=pc.H)return 0.;return float(gt[(plane*pc.H+y)*pc.W+x])*(1./255.);}
+void main(){
+ int i=int(gl_GlobalInvocationID.x),n=pc.N*pc.C*pc.H*pc.W;if(i>=n)return;
+ int x=i%pc.W,y=i/pc.W%pc.H,plane=i/(pc.W*pc.H);
+ float mx=0,my=0,mxx=0,myy=0,mxy=0;
+ for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){
+  float w=weight(j)*weight(k),a=xread(plane,x+k,y+j),b=yread(plane,x+k,y+j);
+  mx+=w*a;my+=w*b;mxx+=w*a*a;myy+=w*b*b;mxy+=w*a*b;
+ }
+ float A=mx*mx+my*my+pc.C1,B=(mxx-mx*mx)+(myy-my*my)+pc.C2,C=2.*mx*my+pc.C1,D=2.*(mxy-mx*my)+pc.C2;
+ float invAB=1./(A*B),ssim=C*D*invAB;
+ // derivative of SSIM wrt input pixel: 2*w*(constant + coeffX*x + coeffY*y).
+ float xcoef=-ssim/B,ycoef=C*invAB,constant=my*D*invAB-mx*ssim/A+ssim*mx/B-C*my*invAB;
+ coefficients[i]=vec4(constant,xcoef,ycoef,ssim);
+}
+
