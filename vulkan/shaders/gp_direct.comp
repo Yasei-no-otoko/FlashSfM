@@ -1,0 +1,43 @@
+#version 460
+#extension GL_EXT_shader_atomic_float : require
+// Global positioning equations derived from FlashSfM csrc/ba.cu (Apache-2.0).
+// Direct Schur assembly (nd=0); long-track dense GEMM path not included here.
+layout(local_size_x=128) in;
+layout(set=0,binding=0,std430) readonly buffer TP{int ptr[];};
+layout(set=0,binding=1,std430) readonly buffer OC{int oc[];};
+layout(set=0,binding=2,std430) readonly buffer OV{float ov[];};
+layout(set=0,binding=3,std430) readonly buffer C{float cam[];};
+layout(set=0,binding=4,std430) readonly buffer X{float xyz[];};
+layout(set=0,binding=5,std430) readonly buffer DE{float depth[];};
+layout(set=0,binding=6,std430) buffer SM{float S[];};
+layout(set=0,binding=7,std430) buffer RH{float rhs[];};
+layout(set=0,binding=8,std430) buffer DG{float diag[];};
+layout(set=0,binding=9,std430) buffer VI{float Vi[];};
+layout(set=0,binding=10,std430) buffer CO{float cost[];};
+layout(set=0,binding=11,std430) readonly buffer DC{float dc[];};
+layout(set=0,binding=12,std430) writeonly buffer X2{float x2[];};
+layout(set=0,binding=13,std430) writeonly buffer D2{float d2[];};
+layout(push_constant) uniform PC{int nt,n3,mode,pad;float lam,hub;} pc;
+vec3 center(int i){return vec3(cam[3*i],cam[3*i+1],cam[3*i+2]);}
+vec3 delta(int i){return vec3(dc[3*i],dc[3*i+1],dc[3*i+2]);}
+vec3 ray(int i){return vec3(ov[3*i],ov[3*i+1],ov[3*i+2]);}
+mat3 obs(int o,vec3 x,out vec3 g,out float loss){
+ vec3 u=x-center(oc[o]),r=ray(o)-depth[o]*u;float r2=dot(r,r),rn=sqrt(r2),w=rn<=pc.hub?1.:pc.hub/rn;
+ float h=dot(u,u)*(1.+pc.lam)+1e-12f,dd=depth[o],scale=w*dd*dd;
+ mat3 A=scale*(mat3(1.)-outerProduct(u,u)/h);g=(-dd*w)*(r-(dot(u,r)/h)*u);loss=rn<=pc.hub?.5*r2:pc.hub*(rn-.5*pc.hub);return A;
+}
+void main(){
+ int t=int(gl_GlobalInvocationID.x);if(t>=pc.nt)return;int a=ptr[t],b=ptr[t+1];vec3 x=vec3(xyz[t*3],xyz[t*3+1],xyz[t*3+2]);
+ if(pc.mode==0){
+  mat3 V=mat3(0.);vec3 g=vec3(0.);float cs=0.;
+  for(int o=a;o<b;o++){vec3 go;float loss;mat3 A=obs(o,x,go,loss);V+=A;g+=go;cs+=loss;int k=oc[o]*3;for(int i=0;i<3;i++){atomicAdd(diag[k+i],A[i][i]);atomicAdd(rhs[k+i],go[i]);for(int j=0;j<=i;j++)atomicAdd(S[(k+i)*pc.n3+k+j],A[j][i]);}}
+  cost[t]=cs;for(int i=0;i<3;i++)V[i][i]+=V[i][i]*pc.lam+1e-9f;mat3 I=inverse(V);
+  Vi[t*9]=I[0][0];Vi[t*9+1]=I[1][0];Vi[t*9+2]=I[2][0];Vi[t*9+3]=I[1][1];Vi[t*9+4]=I[2][1];Vi[t*9+5]=I[2][2];Vi[t*9+6]=g.x;Vi[t*9+7]=g.y;Vi[t*9+8]=g.z;
+  vec3 Ig=I*g;
+  for(int o=a;o<b;o++){vec3 go;float loss;mat3 A=obs(o,x,go,loss),Y=A*I;vec3 ss=A*Ig;int k=oc[o]*3;for(int i=0;i<3;i++)atomicAdd(rhs[k+i],-ss[i]);for(int q=a;q<=o;q++){mat3 B=obs(q,x,go,loss),M=Y*B;int l=oc[q]*3;for(int i=0;i<3;i++)for(int j=0;j<(q==o?i+1:3);j++)atomicAdd(S[(k+i)*pc.n3+l+j],-M[j][i]);}}
+ }else{
+  uint i=uint(t)*9;mat3 I=mat3(vec3(Vi[i],Vi[i+1],Vi[i+2]),vec3(Vi[i+1],Vi[i+3],Vi[i+4]),vec3(Vi[i+2],Vi[i+4],Vi[i+5]));vec3 g=vec3(Vi[i+6],Vi[i+7],Vi[i+8]);
+  for(int o=a;o<b;o++){vec3 go;float loss;mat3 A=obs(o,x,go,loss);g-=A*delta(oc[o]);}vec3 dx=I*(-g),xn=x+dx;x2[t*3]=xn.x;x2[t*3+1]=xn.y;x2[t*3+2]=xn.z;
+  for(int o=a;o<b;o++){vec3 u=x-center(oc[o]),r=ray(o)-depth[o]*u;float h=dot(u,u)*(1.+pc.lam)+1e-12f;d2[o]=max(1e-5f,depth[o]+(dot(u,r)-depth[o]*dot(u,dx-delta(oc[o])))/h);}
+ }
+}

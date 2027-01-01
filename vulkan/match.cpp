@@ -14,7 +14,7 @@ static void ck(VkResult v,const char* op){if(v!=VK_SUCCESS)throw std::runtime_er
 struct Ctx{
  VkInstance ins{};VkPhysicalDevice phy{};VkDevice dev{};VkQueue q{};uint32_t family=0;
  VkPhysicalDeviceProperties props{};VkPhysicalDeviceMemoryProperties mem{};
- VkDescriptorSetLayout dsl{}; VkPipelineLayout pl{};VkPipeline pipe{};VkDescriptorPool pool{};VkDescriptorSet ds{};VkCommandPool cp{};VkCommandBuffer cb{};VkFence fence{};VkQueryPool qp{};bool timing=false;bool cooperative=false;bool byte_storage=false;
+ VkDescriptorSetLayout dsl{}; VkPipelineLayout pl{};VkPipeline pipe{};VkDescriptorPool pool{};VkDescriptorSet ds{};VkCommandPool cp{};VkCommandBuffer cb{};VkFence fence{};VkQueryPool qp{};bool timing=false;bool cooperative=false;bool byte_storage=false;bool float_atomics=false;
  struct Buf{VkBuffer b{};VkDeviceMemory m{};void* p{};VkDeviceSize n{};};
  Buf bufs[14]{};
  void freebuf(Buf &b){if(b.p)vkUnmapMemory(dev,b.m);if(b.b)vkDestroyBuffer(dev,b.b,nullptr);if(b.m)vkFreeMemory(dev,b.m,nullptr);b={};}
@@ -32,6 +32,7 @@ struct Ctx{
  }
  Ctx(const char* spv,uint32_t slots=4,uint32_t pcsize=16){
   cooperative=std::string(spv).find("batch_match_coop.spv")!=std::string::npos;
+  float_atomics=std::string(spv).find("igs_raster_ref.spv")!=std::string::npos||std::string(spv).find("gp_direct.spv")!=std::string::npos;
   byte_storage=cooperative||std::string(spv).find("dense.spv")!=std::string::npos||std::string(spv).find("igs_loss_moments.spv")!=std::string::npos;
   VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};app.apiVersion=VK_API_VERSION_1_3;VkInstanceCreateInfo ici{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};ici.pApplicationInfo=&app;ck(vkCreateInstance(&ici,nullptr,&ins),"instance");
   uint32_t n=0;ck(vkEnumeratePhysicalDevices(ins,&n,nullptr),"enumerate");std::vector<VkPhysicalDevice> devs(n);ck(vkEnumeratePhysicalDevices(ins,&n,devs.data()),"enumerate");
@@ -42,12 +43,13 @@ struct Ctx{
   VkPhysicalDeviceVulkan13Features f13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
   VkPhysicalDeviceVulkan12Features f12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
   VkPhysicalDeviceCooperativeMatrixFeaturesKHR fc{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_KHR};
-  VkPhysicalDeviceFeatures2 f2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};f2.pNext=&f13;
+  VkPhysicalDeviceShaderAtomicFloatFeaturesEXT fa{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_ATOMIC_FLOAT_FEATURES_EXT};
+  VkPhysicalDeviceFeatures2 f2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};f2.pNext=&f13;if(float_atomics)f13.pNext=&fa;
   if(byte_storage){f13.pNext=&f12;if(cooperative)f12.pNext=&fc;}vkGetPhysicalDeviceFeatures2(phy,&f2);
   VkPhysicalDeviceVulkan13Features enable13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};enable13.shaderIntegerDotProduct=f13.shaderIntegerDotProduct;
   VkPhysicalDeviceVulkan12Features enable12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
   VkPhysicalDeviceCooperativeMatrixFeaturesKHR ec{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_KHR};
-  const char* ext=VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME;
+  const char* ext=VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME; const char* atExt=VK_EXT_SHADER_ATOMIC_FLOAT_EXTENSION_NAME; VkPhysicalDeviceShaderAtomicFloatFeaturesEXT ea{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_ATOMIC_FLOAT_FEATURES_EXT};
   VkDeviceCreateInfo di{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};di.pNext=&enable13;di.queueCreateInfoCount=1;di.pQueueCreateInfos=&qi;
   if(byte_storage){if(!f12.storageBuffer8BitAccess||!f12.shaderInt8)throw std::runtime_error("8-bit storage unsupported");enable13.pNext=&enable12;enable12.storageBuffer8BitAccess=VK_TRUE;enable12.shaderInt8=VK_TRUE;}
   if(cooperative){
@@ -56,6 +58,7 @@ struct Ctx{
    enable12.storageBuffer8BitAccess=VK_TRUE;enable12.shaderInt8=VK_TRUE;enable12.pNext=&ec;ec.cooperativeMatrix=VK_TRUE;
    di.enabledExtensionCount=1;di.ppEnabledExtensionNames=&ext;
   }
+  if(float_atomics){if(!fa.shaderBufferFloat32AtomicAdd)throw std::runtime_error("FP32 buffer atomic add unsupported");enable13.pNext=&ea;ea.shaderBufferFloat32AtomicAdd=VK_TRUE;di.enabledExtensionCount=1;di.ppEnabledExtensionNames=&atExt;}
   ck(vkCreateDevice(phy,&di,nullptr,&dev),"device");vkGetDeviceQueue(dev,family,0,&q);
   VkDescriptorSetLayoutBinding bindings[14]{};for(uint32_t j=0;j<slots;j++){bindings[j].binding=j;bindings[j].descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;bindings[j].descriptorCount=1;bindings[j].stageFlags=VK_SHADER_STAGE_COMPUTE_BIT;}
   VkDescriptorSetLayoutCreateInfo dli{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};dli.bindingCount=slots;dli.pBindings=bindings;ck(vkCreateDescriptorSetLayout(dev,&dli,nullptr,&dsl),"dsl");
@@ -331,3 +334,57 @@ API void* fs_vk_igs_ema_create(const char*p){try{return new IgsEmaCtx(p);}catch(
 API void fs_vk_igs_ema_destroy(void*p){delete static_cast<IgsEmaCtx*>(p);}
 API int fs_vk_igs_ema(void*p,float*op,float*sc,uint32_t*opr,uint32_t*scr,int N,int mode,float w,double*tim){try{return static_cast<IgsEmaCtx*>(p)->run(op,sc,opr,scr,N,mode,w,tim);}catch(const std::exception&e){err=e.what();return -1;}}
 
+
+// Projected-splat reference compositing and adjoint, FP32 buffer atomic add.
+struct IgsRasterRefCtx:Ctx{
+ IgsRasterRefCtx(const char*spv):Ctx(spv,6,32){}
+ int run(const float*par,int N,const uint32_t*off,const uint32_t*keys,int P,int W,int H,const float*bg,const float*ig,float*rgb,float*grad,int mode,double*tim){
+  if(!par||!off||!keys||!bg||!rgb||!grad||!tim||N<1||P<1||W<1||H<1||(mode!=0&&mode!=1)||(mode==1&&!ig))return -2;
+  uint64_t ntx=(uint64_t(W)+15)/16,nty=(uint64_t(H)+15)/16,nt=ntx*nty,np=uint64_t(W)*H*3;
+  if(nt>INT32_MAX||np>INT32_MAX||N>INT32_MAX/10||off[0]!=0||off[nt]!=uint32_t(P))return -2;
+  for(uint64_t j=0;j<nt;j++)if(off[j]>off[j+1])return -2;
+  for(int j=0;j<P;j++)if(keys[j]>=uint32_t(N))return -2;
+  auto start=std::chrono::steady_clock::now();VkDeviceSize sizes[]={VkDeviceSize(N)*40,(nt+1)*4,VkDeviceSize(P)*4,np*4,np*4,VkDeviceSize(N)*40};
+  for(int j=0;j<6;j++){if(sizes[j]>props.limits.maxStorageBufferRange)return -2;alloc(bufs[j],sizes[j],j>=3);}
+  memcpy(bufs[0].p,par,size_t(sizes[0]));memcpy(bufs[1].p,off,size_t(sizes[1]));memcpy(bufs[2].p,keys,size_t(sizes[2]));
+  if(mode==1)memcpy(bufs[4].p,ig,size_t(sizes[4]));else memset(bufs[4].p,0,size_t(sizes[4]));memset(bufs[5].p,0,size_t(sizes[5]));
+  VkDescriptorBufferInfo bi[6]{};VkWriteDescriptorSet wr[6]{};
+  for(uint32_t j=0;j<6;j++){bi[j]={bufs[j].b,0,sizes[j]};wr[j]={VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};wr[j].dstSet=ds;wr[j].dstBinding=j;wr[j].descriptorCount=1;wr[j].descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;wr[j].pBufferInfo=&bi[j];}vkUpdateDescriptorSets(dev,6,wr,0,nullptr);
+  struct PC{uint32_t w,h,ntx,mode;float br,bg,bb;uint32_t pad;};PC pc{uint32_t(W),uint32_t(H),uint32_t(ntx),uint32_t(mode),bg[0],bg[1],bg[2],0};
+  ck(vkResetCommandBuffer(cb,0),"reset");VkCommandBufferBeginInfo binfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};binfo.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;ck(vkBeginCommandBuffer(cb,&binfo),"begin");
+  if(timing){vkCmdResetQueryPool(cb,qp,0,2);vkCmdWriteTimestamp(cb,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,qp,0);}
+  vkCmdBindPipeline(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pipe);vkCmdBindDescriptorSets(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pl,0,1,&ds,0,nullptr);vkCmdPushConstants(cb,pl,VK_SHADER_STAGE_COMPUTE_BIT,0,sizeof(pc),&pc);vkCmdDispatch(cb,(W+7)/8,(H+7)/8,1);
+  if(timing)vkCmdWriteTimestamp(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,qp,1);
+  VkMemoryBarrier mb{VK_STRUCTURE_TYPE_MEMORY_BARRIER};mb.srcAccessMask=VK_ACCESS_SHADER_WRITE_BIT;mb.dstAccessMask=VK_ACCESS_HOST_READ_BIT;vkCmdPipelineBarrier(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_HOST_BIT,0,1,&mb,0,nullptr,0,nullptr);ck(vkEndCommandBuffer(cb),"end");
+  ck(vkResetFences(dev,1,&fence),"reset fence");VkSubmitInfo sub{VK_STRUCTURE_TYPE_SUBMIT_INFO};sub.commandBufferCount=1;sub.pCommandBuffers=&cb;ck(vkQueueSubmit(q,1,&sub,fence),"submit");ck(vkWaitForFences(dev,1,&fence,VK_TRUE,UINT64_MAX),"wait");
+  tim[0]=-1;if(timing){uint64_t ts[2];ck(vkGetQueryPoolResults(dev,qp,0,2,sizeof(ts),ts,8,VK_QUERY_RESULT_64_BIT|VK_QUERY_RESULT_WAIT_BIT),"timestamp read");tim[0]=double(ts[1]-ts[0])*props.limits.timestampPeriod/1e6;}
+  if(mode==0)memcpy(rgb,bufs[3].p,size_t(sizes[3]));else memcpy(grad,bufs[5].p,size_t(sizes[5]));tim[1]=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();return 0;
+ }
+};
+API void* fs_vk_igs_raster_create(const char*spv){try{return new IgsRasterRefCtx(spv);}catch(const std::exception&e){err=e.what();return nullptr;}}
+API void fs_vk_igs_raster_destroy(void*p){delete static_cast<IgsRasterRefCtx*>(p);}
+API int fs_vk_igs_raster(void*p,const float*par,int N,const uint32_t*off,const uint32_t*keys,int P,int W,int H,const float*bg,const float*ig,float*rgb,float*grad,int mode,double*tim){try{return static_cast<IgsRasterRefCtx*>(p)->run(par,N,off,keys,P,W,H,bg,ig,rgb,grad,mode,tim);}catch(const std::exception&e){err=e.what();return -1;}}
+
+// Native direct Schur global positioning builder and backsubstitution, no dense-GEMM shortcut yet.
+struct GpDirectCtx:Ctx{
+ GpDirectCtx(const char*spv):Ctx(spv,14,24){}
+ int run(const int*ptr,const int*oc,const float*ov,const float*c,const float*X,const float*d,int nt,int N,int no,float lam,float hub,float*S,float*rhs,float*diag,float*Vi,float*cost,const float*dc,float*X2,float*d2,int mode,double*tim){
+  if(!ptr||!oc||!ov||!c||!X||!d||!S||!rhs||!diag||!Vi||!cost||!dc||!X2||!d2||!tim||nt<1||N<1||no<1||N>INT32_MAX/3||ptr[0]!=0||ptr[nt]!=no||(mode!=0&&mode!=1)||lam<0||hub<=0)return -2;
+  int n3=N*3;if(uint64_t(n3)*n3>INT32_MAX||uint64_t(nt)*9>INT32_MAX||uint64_t(no)*3>INT32_MAX)return -2;
+  for(int i=0;i<nt;i++){if(ptr[i]>ptr[i+1]||ptr[i]<0||ptr[i+1]>no)return -2;for(int j=ptr[i];j<ptr[i+1];j++)if(oc[j]<0||oc[j]>=N||(j>ptr[i]&&oc[j]<=oc[j-1]))return -2;}
+  auto start=std::chrono::steady_clock::now();VkDeviceSize sz[]={VkDeviceSize(nt+1)*4,VkDeviceSize(no)*4,VkDeviceSize(no)*12,VkDeviceSize(n3)*4,VkDeviceSize(nt)*12,VkDeviceSize(no)*4,VkDeviceSize(n3)*n3*4,VkDeviceSize(n3)*4,VkDeviceSize(n3)*4,VkDeviceSize(nt)*36,VkDeviceSize(nt)*4,VkDeviceSize(n3)*4,VkDeviceSize(nt)*12,VkDeviceSize(no)*4};
+  const void*in[]={ptr,oc,ov,c,X,d};for(int j=0;j<14;j++){if(sz[j]>props.limits.maxStorageBufferRange)return -2;alloc(bufs[j],sz[j],j>=6);if(j<6)memcpy(bufs[j].p,in[j],size_t(sz[j]));}
+  if(mode==0){for(int j=6;j<=10;j++)memset(bufs[j].p,0,size_t(sz[j]));}else{memcpy(bufs[9].p,Vi,size_t(sz[9]));memcpy(bufs[11].p,dc,size_t(sz[11]));}
+  VkDescriptorBufferInfo bi[14]{};VkWriteDescriptorSet wr[14]{};for(uint32_t j=0;j<14;j++){bi[j]={bufs[j].b,0,sz[j]};wr[j]={VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};wr[j].dstSet=ds;wr[j].dstBinding=j;wr[j].descriptorCount=1;wr[j].descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;wr[j].pBufferInfo=&bi[j];}vkUpdateDescriptorSets(dev,14,wr,0,nullptr);
+  struct PC{int nt,n3,mode,pad;float lam,hub;};PC pc{nt,n3,mode,0,lam,hub};
+  ck(vkResetCommandBuffer(cb,0),"reset");VkCommandBufferBeginInfo binfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};binfo.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;ck(vkBeginCommandBuffer(cb,&binfo),"begin");if(timing){vkCmdResetQueryPool(cb,qp,0,2);vkCmdWriteTimestamp(cb,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,qp,0);}
+  vkCmdBindPipeline(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pipe);vkCmdBindDescriptorSets(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pl,0,1,&ds,0,nullptr);vkCmdPushConstants(cb,pl,VK_SHADER_STAGE_COMPUTE_BIT,0,sizeof(pc),&pc);vkCmdDispatch(cb,(nt+127)/128,1,1);
+  if(timing)vkCmdWriteTimestamp(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,qp,1);VkMemoryBarrier mb{VK_STRUCTURE_TYPE_MEMORY_BARRIER};mb.srcAccessMask=VK_ACCESS_SHADER_WRITE_BIT;mb.dstAccessMask=VK_ACCESS_HOST_READ_BIT;vkCmdPipelineBarrier(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_HOST_BIT,0,1,&mb,0,nullptr,0,nullptr);ck(vkEndCommandBuffer(cb),"end");ck(vkResetFences(dev,1,&fence),"reset fence");VkSubmitInfo sub{VK_STRUCTURE_TYPE_SUBMIT_INFO};sub.commandBufferCount=1;sub.pCommandBuffers=&cb;ck(vkQueueSubmit(q,1,&sub,fence),"submit");ck(vkWaitForFences(dev,1,&fence,VK_TRUE,UINT64_MAX),"wait");
+  tim[0]=-1;if(timing){uint64_t ts[2];ck(vkGetQueryPoolResults(dev,qp,0,2,sizeof(ts),ts,8,VK_QUERY_RESULT_64_BIT|VK_QUERY_RESULT_WAIT_BIT),"timestamp read");tim[0]=double(ts[1]-ts[0])*props.limits.timestampPeriod/1e6;}
+  if(mode==0){void*out[]={S,rhs,diag,Vi,cost};for(int j=6;j<=10;j++)memcpy(out[j-6],bufs[j].p,size_t(sz[j]));}else{memcpy(X2,bufs[12].p,size_t(sz[12]));memcpy(d2,bufs[13].p,size_t(sz[13]));}
+  tim[1]=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();return 0;
+ }
+};
+API void* fs_vk_gp_create(const char*spv){try{return new GpDirectCtx(spv);}catch(const std::exception&e){err=e.what();return nullptr;}}
+API void fs_vk_gp_destroy(void*p){delete static_cast<GpDirectCtx*>(p);}
+API int fs_vk_gp(void*p,const int*ptr,const int*oc,const float*ov,const float*c,const float*X,const float*d,int nt,int N,int no,float lam,float hub,float*S,float*rhs,float*diag,float*Vi,float*cost,const float*dc,float*X2,float*d2,int mode,double*tim){try{return static_cast<GpDirectCtx*>(p)->run(ptr,oc,ov,c,X,d,nt,N,no,lam,hub,S,rhs,diag,Vi,cost,dc,X2,d2,mode,tim);}catch(const std::exception&e){err=e.what();return -1;}}

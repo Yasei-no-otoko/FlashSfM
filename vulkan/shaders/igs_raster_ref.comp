@@ -1,0 +1,35 @@
+#version 460
+#extension GL_EXT_shader_atomic_float : require
+// Reference 3D Gaussian alpha compositing and adjoint on exact, depth-sorted tile lists.
+// Float32 baseline; not the upstream half-packed InstantGS production kernel.
+layout(local_size_x=8,local_size_y=8) in;
+layout(set=0,binding=0,std430) readonly buffer P {float param[];};
+layout(set=0,binding=1,std430) readonly buffer O {uint offset[];};
+layout(set=0,binding=2,std430) readonly buffer K {uint keys[];};
+layout(set=0,binding=3,std430) buffer R {float rgb[];};
+layout(set=0,binding=4,std430) readonly buffer G {float imageGrad[];};
+layout(set=0,binding=5,std430) buffer D {float splatGrad[];};
+layout(push_constant) uniform PC {uint W,H,tilesX,mode;float br,bg,bb;uint pad;} pc;
+const float MAX_ALPHA=255.0/256.0, MIN_ALPHA=1.0/256.0, STOP=1.0/8192.0;
+float alphaFor(uint b,vec2 pix,out vec2 d,out float e,out float raw){
+ d=pix-vec2(param[b],param[b+1]);float q=fma(param[b+2]*d.x,d.x,fma(2.*param[b+3]*d.x,d.y,param[b+4]*d.y*d.y));
+ e=exp(-.5*q);raw=param[b+5]*e;return raw>=MIN_ALPHA?min(MAX_ALPHA,raw):0.;
+}
+void main(){
+ uvec2 p=gl_GlobalInvocationID.xy;if(p.x>=pc.W||p.y>=pc.H)return;
+ uint tile=(p.y/16)*pc.tilesX+p.x/16,begin=offset[tile],end=offset[tile+1],iPix=(p.y*pc.W+p.x)*3;
+ vec2 pix=vec2(p)+.5;vec3 bg=vec3(pc.br,pc.bg,pc.bb),col=vec3(0);float T=1.;uint limit=end;
+ vec2 d;float e,raw;
+ for(uint i=begin;i<end;i++){uint b=keys[i]*10;float a=alphaFor(b,pix,d,e,raw);if(a==0.)continue;vec3 c=vec3(param[b+6],param[b+7],param[b+8]);col=fma(vec3(T*a),c,col);T*=1.-a;if(T<STOP){limit=i+1;break;}}
+ col=fma(vec3(T),bg,col);
+ if(pc.mode==0u){rgb[iPix]=col.x;rgb[iPix+1]=col.y;rgb[iPix+2]=col.z;return;}
+ vec3 g=vec3(imageGrad[iPix],imageGrad[iPix+1],imageGrad[iPix+2]),suffix=bg;
+ for(uint i=limit;i>begin;){--i;uint b=keys[i]*10;float a=alphaFor(b,pix,d,e,raw);if(a==0.)continue;vec3 c=vec3(param[b+6],param[b+7],param[b+8]);float before=T/(1.-a),da=dot(g,before*(c-suffix));vec3 gc=g*(before*a);
+  atomicAdd(splatGrad[b+6],gc.x);atomicAdd(splatGrad[b+7],gc.y);atomicAdd(splatGrad[b+8],gc.z);
+  if(raw<MAX_ALPHA){float s=da*raw;
+   atomicAdd(splatGrad[b],s*(param[b+2]*d.x+param[b+3]*d.y));atomicAdd(splatGrad[b+1],s*(param[b+3]*d.x+param[b+4]*d.y));
+   atomicAdd(splatGrad[b+2],-.5*s*d.x*d.x);atomicAdd(splatGrad[b+3],-s*d.x*d.y);atomicAdd(splatGrad[b+4],-.5*s*d.y*d.y);atomicAdd(splatGrad[b+5],da*e);
+  }
+  suffix=fma(vec3(a),c,vec3(1.-a)*suffix);T=before;
+ }
+}
