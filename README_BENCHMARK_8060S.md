@@ -56,3 +56,15 @@ are not isolated in the published comparison.
 - Dataset images and reference poses are not redistributed; the original
   repo's downloader obtains the data separately. Only aggregate numeric
   timings, accuracy and camera registration counts are published here.
+## RDNA native floating-point atomic pilot (2027-01-01)
+On gfx1151, opt-in unsafeAtomicAdd for the GPU-resident Schur float accumulation buffers emits native global_atomic_add_f32 instead of CAS emulation (251 static sites). This is not a global fast-math change. FP64 accumulation remains CAS. Original CUDA and default HIP builds are unchanged. Build: python vulkan/build_hip_reference.py --rdna-native-atomics. Select the resulting local/hip104atomic/libflashsfm.dll with FLASHSFM_LIB.
+Same original scenes and fastest settings; 1 warm-up + 5 measured repetitions, fresh reference and native variant, image decode included. AUC values are 5-run means, latency is median.
+
+| Scene | HIP default seconds | Native atomic seconds | AUC1 default / native | AUC5 default / native |
+|---|---:|---:|---:|---:|
+| room | 11.0581 | 3.3281 | 87.6094 / 89.5089 | 97.5100 / 97.8898 |
+| bicycle | 2.5198 | 1.5439 | 90.5949 / 90.4812 | 97.5603 / 97.5298 |
+| kitchen | 10.9639 | 3.0747 | 94.3984 / 94.2917 | 98.8797 / 98.8583 |
+
+All 5 room and kitchen repetitions registered every camera on both variants. Bicycle registered 193–194 of 194 on both variants with the same distribution. Floating-point summation order and RANSAC variation are expected; these are not bitwise equivalent outputs. This is a 3-scene pilot, not the paper's 9-scene mean or full image-to-Gaussians benchmark. Full evaluation is pending.
+Raw results: results/rdna_native_atomic_pilot/.

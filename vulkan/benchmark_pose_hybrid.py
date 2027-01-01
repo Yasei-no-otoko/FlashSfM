@@ -30,11 +30,11 @@ def run(scene,setting,mode,rep):
         if i==0 and rep==0:data.append(item)
     return data
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--scene',default='bicycle');p.add_argument('--setting',default='fastest',choices=['fastest','fine']);p.add_argument('--mode',default='hip',choices=['hip','hybrid']);p.add_argument('--rep',type=int,default=5);args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--scene',default='bicycle');p.add_argument('--setting',default='fastest',choices=['fastest','fine']);p.add_argument('--mode',default='hip',choices=['hip','hybrid']);p.add_argument('--rep',type=int,default=5);p.add_argument('--tag',default='');args=p.parse_args()
     dll=ctypes.windll.kernel32.GetModuleHandleW;dll.restype=ctypes.c_void_p
     h=dll('amdhip64_7.dll');buf=ctypes.create_unicode_buffer(2048)
     ctypes.windll.kernel32.GetModuleFileNameW(ctypes.c_void_p(h),buf,2048)
     print('torch',torch.__version__,'hip',torch.version.hip,'dll',buf.value,flush=True)
-    d=run(args.scene,args.setting,args.mode,args.rep);out=ROOT/'results'/f'pose_{args.scene.replace("/","_")}_{args.setting}_{args.mode}_rep{args.rep}.json'
+    d=run(args.scene,args.setting,args.mode,args.rep);out=ROOT/'results'/f'pose_{args.scene.replace("/","_")}_{args.setting}_{args.mode}{('_'+args.tag) if args.tag else ''}_rep{args.rep}.json'
     out.parent.mkdir(exist_ok=True);out.write_text(json.dumps(d,indent=2));print('median',statistics.median(x['elapsed'] for x in d),flush=True)
 if __name__=='__main__':main()
