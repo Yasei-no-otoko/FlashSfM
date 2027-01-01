@@ -302,3 +302,32 @@ API void* fs_vk_igs_loss_create(const char*m,const char*g){try{return new IgsLos
 API void fs_vk_igs_loss_destroy(void*p){delete static_cast<IgsLossCtx*>(p);}
 API int fs_vk_igs_loss(void*p,const uint32_t*pix,const uint8_t*target,int N,int C,int H,int W,float c1,float c2,float l1,float dssim,float l2,float scale,uint32_t*out,double*tim){try{return static_cast<IgsLossCtx*>(p)->run(pix,target,N,C,H,W,c1,c2,l1,dssim,l2,scale,out,tim);}catch(const std::exception&e){err=e.what();return -1;}}
 
+
+// Experimental native InstantGS EMA residual commit/rescale kernel.
+struct IgsEmaCtx:Ctx{
+ IgsEmaCtx(const char*p):Ctx(p,4,16){}
+ int run(float*op,float*sc,uint32_t*opr,uint32_t*scr,int N,int mode,float weight,double*tim){
+  if(!op||!sc||!opr||!scr||!tim||N<=0||N>INT32_MAX/3||(mode!=0&&mode!=1)||!std::isfinite(weight))return -2;
+  uint32_t n=uint32_t(N),items=mode==0?n:(3*n+1)/2;
+  if((items+255)/256>props.limits.maxComputeWorkGroupCount[0])return -2;
+  auto start=std::chrono::steady_clock::now();
+  VkDeviceSize sizes[]={VkDeviceSize(n)*4,VkDeviceSize(n)*12,VkDeviceSize((n+1)/2)*4,VkDeviceSize((3*n+1)/2)*4};
+  void* data[]={op,sc,opr,scr};
+  for(int j=0;j<4;j++){if(sizes[j]>props.limits.maxStorageBufferRange)return -2;alloc(bufs[j],sizes[j],true);memcpy(bufs[j].p,data[j],size_t(sizes[j]));}
+  VkDescriptorBufferInfo bi[4]{};VkWriteDescriptorSet wr[4]{};
+  for(uint32_t j=0;j<4;j++){bi[j]={bufs[j].b,0,sizes[j]};wr[j]={VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};wr[j].dstSet=ds;wr[j].dstBinding=j;wr[j].descriptorCount=1;wr[j].descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;wr[j].pBufferInfo=&bi[j];}vkUpdateDescriptorSets(dev,4,wr,0,nullptr);
+  struct PC{int n,mode;float weight;int pad;};PC pc{N,mode,weight,0};
+  ck(vkResetCommandBuffer(cb,0),"reset");VkCommandBufferBeginInfo binfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};binfo.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;ck(vkBeginCommandBuffer(cb,&binfo),"begin");
+  if(timing){vkCmdResetQueryPool(cb,qp,0,2);vkCmdWriteTimestamp(cb,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,qp,0);}
+  vkCmdBindPipeline(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pipe);vkCmdBindDescriptorSets(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pl,0,1,&ds,0,nullptr);vkCmdPushConstants(cb,pl,VK_SHADER_STAGE_COMPUTE_BIT,0,sizeof(pc),&pc);vkCmdDispatch(cb,(items+255)/256,1,1);
+  if(timing)vkCmdWriteTimestamp(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,qp,1);
+  VkMemoryBarrier mb{VK_STRUCTURE_TYPE_MEMORY_BARRIER};mb.srcAccessMask=VK_ACCESS_SHADER_WRITE_BIT;mb.dstAccessMask=VK_ACCESS_HOST_READ_BIT;vkCmdPipelineBarrier(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_HOST_BIT,0,1,&mb,0,nullptr,0,nullptr);ck(vkEndCommandBuffer(cb),"end");
+  ck(vkResetFences(dev,1,&fence),"reset fence");VkSubmitInfo sub{VK_STRUCTURE_TYPE_SUBMIT_INFO};sub.commandBufferCount=1;sub.pCommandBuffers=&cb;ck(vkQueueSubmit(q,1,&sub,fence),"submit");ck(vkWaitForFences(dev,1,&fence,VK_TRUE,UINT64_MAX),"wait");
+  tim[0]=-1;if(timing){uint64_t ts[2];ck(vkGetQueryPoolResults(dev,qp,0,2,sizeof(ts),ts,8,VK_QUERY_RESULT_64_BIT|VK_QUERY_RESULT_WAIT_BIT),"timestamp read");tim[0]=double(ts[1]-ts[0])*props.limits.timestampPeriod/1e6;}
+  for(int j=0;j<4;j++)memcpy(data[j],bufs[j].p,size_t(sizes[j]));tim[1]=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();return 0;
+ }
+};
+API void* fs_vk_igs_ema_create(const char*p){try{return new IgsEmaCtx(p);}catch(const std::exception&e){err=e.what();return nullptr;}}
+API void fs_vk_igs_ema_destroy(void*p){delete static_cast<IgsEmaCtx*>(p);}
+API int fs_vk_igs_ema(void*p,float*op,float*sc,uint32_t*opr,uint32_t*scr,int N,int mode,float w,double*tim){try{return static_cast<IgsEmaCtx*>(p)->run(op,sc,opr,scr,N,mode,w,tim);}catch(const std::exception&e){err=e.what();return -1;}}
+

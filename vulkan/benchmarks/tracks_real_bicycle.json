@@ -1,0 +1,21 @@
+{
+  "scene": "bicycle",
+  "registered": 193,
+  "tracks": 15636,
+  "rows": [
+    {
+      "n": 1589248,
+      "pair_count": 2789,
+      "features": 8192,
+      "matches_per_pair": 1024,
+      "root_exact_fraction": 1.0,
+      "component_exact_fraction": 1.0,
+      "hip_wall_ms": 1.5130999963730574,
+      "vk_gpu_wall_ms_median": [
+        0.62932,
+        4.2546
+      ],
+      "device_to_host_inputs_ms": 2.2058000322431326
+    }
+  ]
+}

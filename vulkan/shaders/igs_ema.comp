@@ -1,0 +1,34 @@
+#version 460
+// InstantGS optimizer_kernels.cu EMA residual commit/rescale (Apache-2.0).
+// Four original arrays; FP16 residual values are tightly packed into uint32 pairs.
+// One invocation writes each packed pair on rescale, avoiding halfword races.
+layout(local_size_x=256) in;
+layout(set=0,binding=0,std430) buffer Opacity{float opacity[];};
+layout(set=0,binding=1,std430) buffer Scaling{float scaling[];};
+layout(set=0,binding=2,std430) buffer OpResidual{uint opResidual[];};
+layout(set=0,binding=3,std430) buffer ScResidual{uint scResidual[];};
+layout(push_constant) uniform PC{int n;int mode;float weight;int pad;}pc;
+uint halfRNE(float x){
+ uint bits=floatBitsToUint(x),sg=(bits>>16)&0x8000u,e=(bits>>23)&255u,m=bits&0x7fffffu;
+ if(e==255u)return sg|0x7c00u|(m!=0u?0x0200u:0u);
+ int he=int(e)-112;
+ if(he>=31)return sg|0x7c00u;
+ if(he<=0){if(he < -10)return sg;m|=0x800000u;int sh=14-he;uint q=m>>sh,rem=m&((1u<<sh)-1u),halfway=1u<<(sh-1);if(rem>halfway||(rem==halfway&&(q&1u)!=0u))q++;return sg|q;}
+ uint q=m>>13,rem=m&8191u;if(rem>4096u||(rem==4096u&&(q&1u)!=0u))q++;
+ return sg|((uint(he)<<10)+q);
+}
+uint rescale(uint v,bool hasHi){
+ vec2 d=unpackHalf2x16(v);
+ return halfRNE(d.x*pc.weight)|(halfRNE(hasHi?d.y*pc.weight:0.)<<16u);
+}
+void main(){
+ int i=int(gl_GlobalInvocationID.x);
+ if(pc.mode==0){if(i>=pc.n)return;
+  float o=unpackHalf2x16(opResidual[i/2])[i%2];if(o!=0.)opacity[i]=fma(pc.weight,o,opacity[i]);
+  for(int k=0;k<3;k++){int j=3*i+k;float v=unpackHalf2x16(scResidual[j/2])[j%2];if(v!=0.)scaling[j]=fma(pc.weight,v,scaling[j]);}
+ }else{
+  if(i<(pc.n+1)/2)opResidual[i]=rescale(opResidual[i],2*i+1<pc.n);
+  if(i<(3*pc.n+1)/2)scResidual[i]=rescale(scResidual[i],2*i+1<3*pc.n);
+ }
+}
+
