@@ -14,7 +14,8 @@ _TRACKS=None
 STATS=[]
 def ctx():
     global _CTX
-    if _CTX is None:_CTX=BatchMatcher(fast=os.environ.get("FLASHSFM_VK_DOT","0")!="0");atexit.register(_CTX.close)
+    if _CTX is None:
+        mode=os.environ.get("FLASHSFM_VK_DOT","0");_CTX=BatchMatcher(fast="coop" if mode=="coop" else mode!="0");atexit.register(_CTX.close)
     return _CTX
 def raw(desc,cnt,K):
     d=(desc[:,:K]*512).round().clamp(0,255).to(F.torch.uint8).cpu().numpy()
@@ -29,7 +30,7 @@ def vote(desc,cnt,k=512,tile=8,ratio=.8,maxd=.7):
 def match(desc,cnt,pairs,K=4096,M=1024,tile=None,ratio=.8,maxd=.7):
     d,c=raw(desc,cnt,K);p=pairs.cpu().numpy();P=len(p)
     out=np.zeros((P,M,2),np.int32);nm=np.zeros(P,np.int32)
-    batch=max(8,min(512,512*1024*1024//(K*K)))
+    batch=512 if os.environ.get("FLASHSFM_VK_DOT","0")=="coop" else max(8,min(512,512*1024*1024//(K*K)))
     for i in range(0,P,batch):
         q=p[i:i+batch]
         a,n,_,t=ctx().go(d,c,q,min(M,K),ratio,maxd,resident=i>0)

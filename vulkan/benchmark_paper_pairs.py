@@ -12,7 +12,8 @@ from flashsfm import frontend
 SCENES='bicycle flowers garden stump treehill room counter kitchen bonsai tandt/truck tandt/train db/drjohnson db/playroom'.split()
 def main():
     out={'scope':'original SIFT descriptors from two photos per original scene; batched matching stage only','torch':torch.__version__,'hip':torch.version.hip,'results':[]}
-    with BatchMatcher() as m:
+    mode=os.environ.get("FLASHSFM_VK_DOT","0")
+    with BatchMatcher(fast="coop" if mode=="coop" else mode!="0") as m:
         for s in SCENES:
             folder=next(root/'data'/s/x for x in ['images_undist','images_4','images_2','images'] if (root/'data'/s/x).is_dir())
             names=list_images(folder)[:2];im=Images(str(folder),names);kp,de,cn=frontend.extract(im,8192)
@@ -28,5 +29,5 @@ def main():
                 check();times=[check() for _ in range(5)]
                 x={'scene':s,'names':names,'K':K,'counts':c.tolist(),'matches':[len(r) for r,v in ref],'votes':[v for r,v in ref],'med_gpu_ms':statistics.median(x[0] for x in times),'med_wall_ms':statistics.median(x[1] for x in times),'times_ms':times,'parity':True}
                 print(json.dumps(x),flush=True);out['results'].append(x)
-                path=root/'results'/'vulkan_upstream_descriptors.json';path.parent.mkdir(exist_ok=True);path.write_text(json.dumps(out,indent=2))
+                path=root/'results'/('vulkan_coop_upstream_descriptors.json' if mode=='coop' else 'vulkan_upstream_descriptors.json');path.parent.mkdir(exist_ok=True);path.write_text(json.dumps(out,indent=2))
 if __name__=='__main__':main()

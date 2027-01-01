@@ -11,7 +11,7 @@ class BatchMatcher:
         f.fs_vk_device.argtypes=[C.c_void_p];f.fs_vk_device.restype=C.c_char_p
         f.fs_vk_batch.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p,C.c_void_p,C.c_uint32,C.c_uint32,C.c_uint32,C.c_uint32,C.c_float,C.c_float,C.c_void_p,C.c_void_p,C.c_void_p,C.c_void_p,C.c_int]
         f.fs_vk_batch.restype=C.c_int
-        self.ctx=f.fs_vk_batch_create(str(build/('batch_match_dot.spv' if fast else 'batch_match.spv')).encode())
+        self.ctx=f.fs_vk_batch_create(str(build/('batch_match_coop.spv' if fast=='coop' else ('batch_match_dot.spv' if fast else 'batch_match.spv'))).encode())
         if not self.ctx:raise RuntimeError(f.fs_vk_error().decode())
     def close(self):
         if self.ctx:self.lib.fs_vk_destroy(self.ctx);self.ctx=None
