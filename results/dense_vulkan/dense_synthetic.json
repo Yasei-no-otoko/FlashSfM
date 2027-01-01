@@ -1,0 +1,14 @@
+{
+  "n": 768,
+  "valid_vk": 735,
+  "valid_hip": 735,
+  "valid_agreement": 1.0,
+  "depth_mae_vk": 0.0016486317617818713,
+  "depth_mae_hip": 0.0016490910202264786,
+  "joint_xyz_max": 0.000179290771484375,
+  "joint_score_max": 5.900859832763672e-06,
+  "joint_rgb_exact_fraction": 1.0,
+  "vk_gpu_ms": 0.68332,
+  "vk_wall_ms": 9.2856,
+  "hip_wall_ms": 2.8414998669177294
+}

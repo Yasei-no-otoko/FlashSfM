@@ -14,7 +14,7 @@ static void ck(VkResult v,const char* op){if(v!=VK_SUCCESS)throw std::runtime_er
 struct Ctx{
  VkInstance ins{};VkPhysicalDevice phy{};VkDevice dev{};VkQueue q{};uint32_t family=0;
  VkPhysicalDeviceProperties props{};VkPhysicalDeviceMemoryProperties mem{};
- VkDescriptorSetLayout dsl{}; VkPipelineLayout pl{};VkPipeline pipe{};VkDescriptorPool pool{};VkDescriptorSet ds{};VkCommandPool cp{};VkCommandBuffer cb{};VkFence fence{};VkQueryPool qp{};bool timing=false;bool cooperative=false;
+ VkDescriptorSetLayout dsl{}; VkPipelineLayout pl{};VkPipeline pipe{};VkDescriptorPool pool{};VkDescriptorSet ds{};VkCommandPool cp{};VkCommandBuffer cb{};VkFence fence{};VkQueryPool qp{};bool timing=false;bool cooperative=false;bool byte_storage=false;
  struct Buf{VkBuffer b{};VkDeviceMemory m{};void* p{};VkDeviceSize n{};};
  Buf bufs[14]{};
  void freebuf(Buf &b){if(b.p)vkUnmapMemory(dev,b.m);if(b.b)vkDestroyBuffer(dev,b.b,nullptr);if(b.m)vkFreeMemory(dev,b.m,nullptr);b={};}
@@ -32,6 +32,7 @@ struct Ctx{
  }
  Ctx(const char* spv,uint32_t slots=4,uint32_t pcsize=16){
   cooperative=std::string(spv).find("batch_match_coop.spv")!=std::string::npos;
+  byte_storage=cooperative||std::string(spv).find("dense.spv")!=std::string::npos;
   VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};app.apiVersion=VK_API_VERSION_1_3;VkInstanceCreateInfo ici{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};ici.pApplicationInfo=&app;ck(vkCreateInstance(&ici,nullptr,&ins),"instance");
   uint32_t n=0;ck(vkEnumeratePhysicalDevices(ins,&n,nullptr),"enumerate");std::vector<VkPhysicalDevice> devs(n);ck(vkEnumeratePhysicalDevices(ins,&n,devs.data()),"enumerate");
   for(auto d:devs){VkPhysicalDeviceProperties p;vkGetPhysicalDeviceProperties(d,&p);if(p.vendorID==0x1002){phy=d;props=p;break;}}if(!phy)throw std::runtime_error("AMD Vulkan device not found");
@@ -42,12 +43,13 @@ struct Ctx{
   VkPhysicalDeviceVulkan12Features f12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
   VkPhysicalDeviceCooperativeMatrixFeaturesKHR fc{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_KHR};
   VkPhysicalDeviceFeatures2 f2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};f2.pNext=&f13;
-  if(cooperative){f13.pNext=&f12;f12.pNext=&fc;}vkGetPhysicalDeviceFeatures2(phy,&f2);
+  if(byte_storage){f13.pNext=&f12;if(cooperative)f12.pNext=&fc;}vkGetPhysicalDeviceFeatures2(phy,&f2);
   VkPhysicalDeviceVulkan13Features enable13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};enable13.shaderIntegerDotProduct=f13.shaderIntegerDotProduct;
   VkPhysicalDeviceVulkan12Features enable12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
   VkPhysicalDeviceCooperativeMatrixFeaturesKHR ec{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_KHR};
   const char* ext=VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME;
   VkDeviceCreateInfo di{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};di.pNext=&enable13;di.queueCreateInfoCount=1;di.pQueueCreateInfos=&qi;
+  if(byte_storage){if(!f12.storageBuffer8BitAccess||!f12.shaderInt8)throw std::runtime_error("8-bit storage unsupported");enable13.pNext=&enable12;enable12.storageBuffer8BitAccess=VK_TRUE;enable12.shaderInt8=VK_TRUE;}
   if(cooperative){
    if(!fc.cooperativeMatrix||!f12.storageBuffer8BitAccess||!f12.shaderInt8||!f13.subgroupSizeControl||!f13.computeFullSubgroups)throw std::runtime_error("cooperative matrix/8-bit/wave32 unsupported");
    enable13.subgroupSizeControl=VK_TRUE;enable13.computeFullSubgroups=VK_TRUE;enable13.pNext=&enable12;
@@ -230,3 +232,32 @@ struct TwoViewCtx:Ctx{
 API void* fs_vk_twoview_create(const char*spv){try{return new TwoViewCtx(spv);}catch(const std::exception&e){err=e.what();return nullptr;}}
 API void fs_vk_twoview_destroy(void*p){delete static_cast<TwoViewCtx*>(p);}
 API int fs_vk_twoview(void*p,const float*kp,const float*foc,const float*pp,const int*pairs,const int*m,const int*nm,int N,int K,int M,int P,int Q,float thr,int hyps,const int*sel,float fs,const float*fsv,float*R,float*t,int*n,float*a,float*s,uint32_t*inl,double*tim){try{return static_cast<TwoViewCtx*>(p)->solve(kp,foc,pp,pairs,m,nm,N,K,M,P,Q,thr,hyps,sel,fs,fsv,R,t,n,a,s,inl,tim);}catch(const std::exception&e){err=e.what();return -1;}}
+
+struct DenseCtx:Ctx{
+ DenseCtx(const char*p):Ctx(p,7,36){}
+ int solve(const uint8_t*rgb,int N,int W,int H,const float*cam,const int*size,const int*nbr,int V,const int*optr,const float*obs,int S,float step,int hyp,uint32_t seed,float*out,double*tim){
+  if(!rgb||!cam||!size||!nbr||!optr||!obs||!out||!tim||N<1||W<8||H<8||V<2||V>4||S<1||hyp<2||hyp>1024||step<=0||optr[0]!=0||optr[N]<0)return -2;
+  for(int i=0;i<N;i++){if(size[2*i]<=2*(3*step+2)+1||size[2*i+1]<=2*(3*step+2)+1||size[2*i]>W||size[2*i+1]>H||optr[i+1]<optr[i]||cam[14*i+12]<=0||cam[14*i+13]<=0)return -2;for(int j=0;j<V;j++)if(nbr[i*V+j]>=N||nbr[i*V+j]<-1)return -2;}
+  auto start=std::chrono::steady_clock::now();
+  VkDeviceSize sizes[]={VkDeviceSize(N)*3*W*H,VkDeviceSize(N)*14*4,VkDeviceSize(N)*2*4,VkDeviceSize(N)*V*4,VkDeviceSize(N+1)*4,std::max(VkDeviceSize(4),VkDeviceSize(optr[N])*3*4),VkDeviceSize(N)*S*5*4};
+  for(int j=0;j<7;j++){if(sizes[j]>props.limits.maxStorageBufferRange)throw std::runtime_error("dense storage range exceeded");alloc(bufs[j],sizes[j],j==6);}
+  const void*inputs[]={rgb,cam,size,nbr,optr,obs};
+  for(int j=0;j<6;j++){if(j==5&&optr[N]==0)memset(bufs[j].p,0,size_t(sizes[j]));else memcpy(bufs[j].p,inputs[j],size_t(sizes[j]));}
+  memset(bufs[6].p,0,size_t(sizes[6]));
+  VkDescriptorBufferInfo bi[7]{};VkWriteDescriptorSet wr[7]{};for(uint32_t j=0;j<7;j++){bi[j]={bufs[j].b,0,sizes[j]};wr[j]={VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};wr[j].dstSet=ds;wr[j].dstBinding=j;wr[j].descriptorCount=1;wr[j].descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;wr[j].pBufferInfo=&bi[j];}vkUpdateDescriptorSets(dev,7,wr,0,nullptr);
+  struct PC{int N,W,H,V,S,hyp;uint32_t seed;int base;float step;};PC pc{N,W,H,V,S,hyp,seed,0,step};
+  double gpu=0;int total=N*S;
+  for(int base=0;base<total;base+=16384){pc.base=base;ck(vkResetCommandBuffer(cb,0),"reset");VkCommandBufferBeginInfo binfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};binfo.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;ck(vkBeginCommandBuffer(cb,&binfo),"begin");
+   if(timing){vkCmdResetQueryPool(cb,qp,0,2);vkCmdWriteTimestamp(cb,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,qp,0);}
+   vkCmdBindPipeline(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pipe);vkCmdBindDescriptorSets(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pl,0,1,&ds,0,nullptr);vkCmdPushConstants(cb,pl,VK_SHADER_STAGE_COMPUTE_BIT,0,sizeof(pc),&pc);vkCmdDispatch(cb,uint32_t((std::min(16384,total-base)+127)/128),1,1);
+   if(timing)vkCmdWriteTimestamp(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,qp,1);
+   VkMemoryBarrier mb{VK_STRUCTURE_TYPE_MEMORY_BARRIER};mb.srcAccessMask=VK_ACCESS_SHADER_WRITE_BIT;mb.dstAccessMask=VK_ACCESS_HOST_READ_BIT;vkCmdPipelineBarrier(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_HOST_BIT,0,1,&mb,0,nullptr,0,nullptr);ck(vkEndCommandBuffer(cb),"end");
+   ck(vkResetFences(dev,1,&fence),"fence reset");VkSubmitInfo sub{VK_STRUCTURE_TYPE_SUBMIT_INFO};sub.commandBufferCount=1;sub.pCommandBuffers=&cb;ck(vkQueueSubmit(q,1,&sub,fence),"submit");ck(vkWaitForFences(dev,1,&fence,VK_TRUE,UINT64_MAX),"wait");
+   if(timing){uint64_t ts[2];ck(vkGetQueryPoolResults(dev,qp,0,2,sizeof(ts),ts,8,VK_QUERY_RESULT_64_BIT|VK_QUERY_RESULT_WAIT_BIT),"timestamp read");gpu+=double(ts[1]-ts[0])*props.limits.timestampPeriod/1e6;}
+  }
+  memcpy(out,bufs[6].p,size_t(sizes[6]));tim[0]=timing?gpu:-1;tim[1]=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();return 0;
+ }
+};
+API void* fs_vk_dense_create(const char*p){try{return new DenseCtx(p);}catch(const std::exception&e){err=e.what();return nullptr;}}
+API void fs_vk_dense_destroy(void*p){delete static_cast<DenseCtx*>(p);}
+API int fs_vk_dense(void*p,const uint8_t*rgb,int N,int W,int H,const float*cam,const int*size,const int*nbr,int V,const int*optr,const float*obs,int S,float step,int hyp,uint32_t seed,float*out,double*tim){try{return static_cast<DenseCtx*>(p)->solve(rgb,N,W,H,cam,size,nbr,V,optr,obs,S,step,hyp,seed,out,tim);}catch(const std::exception&e){err=e.what();return -1;}}

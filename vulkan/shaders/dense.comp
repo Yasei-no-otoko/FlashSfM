@@ -1,0 +1,78 @@
+#version 460
+#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require
+#extension GL_EXT_shader_8bit_storage : require
+// Vulkan port of FlashSfM csrc/dense.cu (Apache-2.0). Same low-discrepancy
+// sampling, nearest-eight depth range, 7x7 NCC and two-best-view score.
+layout(local_size_x=128) in;
+layout(set=0,binding=0,std430) readonly buffer RGB{uint8_t rgb[];};
+layout(set=0,binding=1,std430) readonly buffer Cam{float cam[];};
+layout(set=0,binding=2,std430) readonly buffer Size{int size[];};
+layout(set=0,binding=3,std430) readonly buffer Nbr{int nbr[];};
+layout(set=0,binding=4,std430) readonly buffer Ptr{int optr[];};
+layout(set=0,binding=5,std430) readonly buffer Obs{float obs[];};
+layout(set=0,binding=6,std430) buffer Out{float result[];};
+layout(push_constant) uniform PC{int N,W,H,V,S,hyp;uint seed;int base;float step;}pc;
+const int R=3,P=49,NB=8,MAXV=4;
+float tex(uint offs,float x,float y){
+ int i=int(x),j=int(y);float a=x-float(i),b=y-float(j);
+ uint p=offs+uint(j*pc.W+i);
+ return (1.-b)*((1.-a)*float(rgb[p])+a*float(rgb[p+1]))+b*((1.-a)*float(rgb[p+uint(pc.W)])+a*float(rgb[p+uint(pc.W+1)]));
+}
+struct View{vec3 a,ax,ay,t;uint off;float f,fy,cx,cy;int w,h;};
+float ncc(float ref[P],View v,float q){
+ float s=0,ss=0,sr=0;int k=0;
+ for(int j=-R;j<=R;j++)for(int i=-R;i<=R;i++,k++){
+  vec3 p=v.a+float(i)*pc.step*v.ax+float(j)*pc.step*v.ay+q*v.t;
+  if(p.z<1e-4)return -1.;
+  float iz=1./p.z,x=p.x*iz*v.f+v.cx,y=p.y*iz*v.fy+v.cy;
+  if(!(x>=0&&y>=0&&x<float(v.w-1)&&y<float(v.h-1)))return -1.;
+  float g=tex(v.off,x,y);s+=g;ss+=g*g;sr+=g*ref[k];
+ }
+ float var=ss-s*s/float(P);return var<float(P)*4.?-1.:sr/sqrt(var);
+}
+float score(float ref[P],View v[MAXV],int nv,float q){
+ float a=-1.,b=-1.;
+ for(int i=0;i<nv;i++){float z=ncc(ref,v[i],q);if(z>a){b=a;a=z;}else if(z>b)b=z;}
+ return .5*(a+b);
+}
+void main(){
+ int id=pc.base+int(gl_GlobalInvocationID.x),img=id/pc.S,s=id%pc.S;
+ if(img>=pc.N)return;
+ int oi=id*5;result[oi+4]=-1.;int c=img*14;
+ int w=size[img*2],h=size[img*2+1],m=optr[img+1]-optr[img];
+ if(m<NB||nbr[img*pc.V]<0)return;
+ float ux=mod(.5+.7548776662*float(s+1)+.371*float((uint(img)*7919u+pc.seed)%1013u),1.);
+ float uy=mod(.5+.5698402910*float(s+1)+.173*float((uint(img)*104729u+pc.seed)%1009u),1.);
+ float mg=float(R)*pc.step+2.,x=mg+ux*(float(w-1)-2.*mg),y=mg+uy*(float(h-1)-2.*mg);
+ uint plane=uint(pc.W)*uint(pc.H),im=uint(img*3+1)*plane;
+ float ref[P],mu=0.,nn=0.;int k=0;
+ for(int j=-R;j<=R;j++)for(int i=-R;i<=R;i++){ref[k]=tex(im,x+float(i)*pc.step,y+float(j)*pc.step);mu+=ref[k++];}
+ mu/=float(P);for(k=0;k<P;k++){ref[k]-=mu;nn+=ref[k]*ref[k];}if(nn<float(P)*6.)return;
+ nn=1./sqrt(nn);for(k=0;k<P;k++)ref[k]*=nn;
+ float bd[NB],bq[NB];for(k=0;k<NB;k++){bd[k]=1e30;bq[k]=0.;}
+ int ob=optr[img]*3;
+ for(int i=0;i<m;i++){
+  float dx=obs[ob+i*3]-x,dy=obs[ob+i*3+1]-y,d=dx*dx+dy*dy;
+  if(d>=bd[NB-1])continue;
+  k=NB-1;while(k>0&&bd[k-1]>d){bd[k]=bd[k-1];bq[k]=bq[k-1];k--;}
+  bd[k]=d;bq[k]=obs[ob+i*3+2];
+ }
+ float lo=1e30,hi=0.;for(k=0;k<NB;k++){lo=min(lo,bq[k]);hi=max(hi,bq[k]);}lo*=.85;hi*=1.18;
+ View v[MAXV];int nv=0;
+ vec3 ray=vec3((x-float(w)*.5)/cam[c+12],(y-float(h)*.5)/cam[c+13],1.);
+ for(int a=0;a<pc.V;a++){
+  int j=nbr[img*pc.V+a];if(j<0)break;int e=j*14;float Rr[9];
+  for(int r=0;r<3;r++)for(int l=0;l<3;l++)Rr[r*3+l]=cam[e+r*3]*cam[c+l*3]+cam[e+r*3+1]*cam[c+l*3+1]+cam[e+r*3+2]*cam[c+l*3+2];
+  View q;
+  for(int r=0;r<3;r++){q.a[r]=Rr[r*3]*ray.x+Rr[r*3+1]*ray.y+Rr[r*3+2];q.ax[r]=Rr[r*3]/cam[c+12];q.ay[r]=Rr[r*3+1]/cam[c+13];q.t[r]=cam[e+9+r]-(Rr[r*3]*cam[c+9]+Rr[r*3+1]*cam[c+10]+Rr[r*3+2]*cam[c+11]);}
+  q.off=uint(j*3+1)*plane;q.f=cam[e+12];q.fy=cam[e+13];q.w=size[j*2];q.h=size[j*2+1];q.cx=float(q.w)*.5;q.cy=float(q.h)*.5;v[nv++]=q;
+ }
+ float best=-1.,bi=lo,st=(hi-lo)/float(pc.hyp-1);
+ for(int i=0;i<pc.hyp;i++){float q=lo+float(i)*st,z=score(ref,v,nv,q);if(z>best){best=z;bi=q;}}
+ for(int r=0;r<4;r++){st*=.5;float z=score(ref,v,nv,bi-st),y2=score(ref,v,nv,bi+st);if(z>best&&z>=y2){best=z;bi-=st;}else if(y2>best){best=y2;bi+=st;}}
+ float dep=1./bi;vec3 Xc=ray*dep-vec3(cam[c+9],cam[c+10],cam[c+11]);
+ for(int r=0;r<3;r++)result[oi+r]=cam[c+r]*Xc.x+cam[c+3+r]*Xc.y+cam[c+6+r]*Xc.z;
+ int px=int(x+.5),py=int(y+.5);uint q=uint(img*3)*plane+uint(py*pc.W+px);
+ uint col=uint(rgb[q])|(uint(rgb[q+plane])<<8)|(uint(rgb[q+2u*plane])<<16);
+ result[oi+3]=uintBitsToFloat(col);result[oi+4]=best;
+}
