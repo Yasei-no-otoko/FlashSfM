@@ -1,0 +1,1404 @@
+{
+  "driver_pairs": {
+    "fastest_baseline": {
+      "scenes": [
+        "bicycle",
+        "flowers",
+        "garden",
+        "room",
+        "kitchen",
+        "bonsai"
+      ],
+      "old": {
+        "seconds": 1.5386550500000453,
+        "auc1": 90.10008489501922,
+        "auc5": 97.86573309616449,
+        "registered": 1433,
+        "photos": 1434
+      },
+      "new": {
+        "seconds": 1.5263766499999747,
+        "auc1": 90.16332565334156,
+        "auc5": 97.87838849917873,
+        "registered": 1433,
+        "photos": 1434
+      },
+      "new_speedup": 1.0080441482120883,
+      "latency_reduction_percent": 0.7979956261197296
+    },
+    "fastest_overlap": {
+      "scenes": [
+        "bicycle",
+        "flowers",
+        "garden",
+        "room",
+        "kitchen",
+        "bonsai"
+      ],
+      "old": {
+        "seconds": 1.390720999999947,
+        "auc1": 90.13473132021649,
+        "auc5": 97.87266534906404,
+        "registered": 1433,
+        "photos": 1434
+      },
+      "new": {
+        "seconds": 1.3782103499999419,
+        "auc1": 90.1408006938168,
+        "auc5": 97.87388540726707,
+        "registered": 1433,
+        "photos": 1434
+      },
+      "new_speedup": 1.009077460490705,
+      "latency_reduction_percent": 0.89958014583843
+    },
+    "fine_baseline": {
+      "scenes": [
+        "bicycle",
+        "room",
+        "kitchen",
+        "bonsai"
+      ],
+      "old": {
+        "seconds": 2.3596079499999973,
+        "auc1": 92.14115806442308,
+        "auc5": 98.41627038217817,
+        "registered": 1076,
+        "photos": 1076
+      },
+      "new": {
+        "seconds": 2.3811728000000585,
+        "auc1": 92.17950576448189,
+        "auc5": 98.42393828300295,
+        "registered": 1076,
+        "photos": 1076
+      },
+      "new_speedup": 0.9909436014051308,
+      "latency_reduction_percent": -0.9139166529787746
+    },
+    "fine_overlap": {
+      "scenes": [
+        "bicycle",
+        "room",
+        "kitchen",
+        "bonsai"
+      ],
+      "old": {
+        "seconds": 2.2171943750000196,
+        "auc1": 92.12270250757868,
+        "auc5": 98.41257925063107,
+        "registered": 1076,
+        "photos": 1076
+      },
+      "new": {
+        "seconds": 2.192286250000052,
+        "auc1": 92.13783523184016,
+        "auc5": 98.41561235045158,
+        "registered": 1076,
+        "photos": 1076
+      },
+      "new_speedup": 1.0113617120026945,
+      "latency_reduction_percent": 1.1234073692780067
+    }
+  },
+  "sampled_wddm_profiles": [
+    {
+      "variant": "baseline",
+      "setting": "fastest",
+      "scene": "room",
+      "driver": "32.0.32031.5009",
+      "scope": "Separate memory diagnostic with periodic WDDM process/adapter and OS samples; maximum observed is a sampled lower bound, not instantaneous peak or pure physical VRAM. Timing excluded from performance.",
+      "num_samples": 22,
+      "max_gpu_records": 1,
+      "peak_observed": {
+        "wddm_process_shared_bytes": 1224126464,
+        "wddm_process_dedicated_bytes": 3821051904,
+        "wddm_process_committed_bytes": 5045178368,
+        "process_working_set_bytes": 2582904832,
+        "process_private_commit_bytes": 3693563904
+      },
+      "min_observed": {
+        "os_available_bytes": 101591715840,
+        "os_commit_available_bytes": 106641739776
+      },
+      "samples": [
+        {
+          "timestamp": "2027-01-01T15:31:06.1763191Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 6742016,
+          "wddm_process_dedicated_bytes": 109395968,
+          "wddm_process_committed_bytes": 116137984,
+          "process_working_set_bytes": 15253504,
+          "process_private_commit_bytes": 6352896,
+          "os_available_bytes": 104526286848,
+          "os_commit_available_bytes": 113156218880
+        },
+        {
+          "timestamp": "2027-01-01T15:31:07.0103062Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 560640000,
+          "wddm_process_dedicated_bytes": 1606410240,
+          "wddm_process_committed_bytes": 2167050240,
+          "process_working_set_bytes": 1099272192,
+          "process_private_commit_bytes": 1801449472,
+          "os_available_bytes": 103150436352,
+          "os_commit_available_bytes": 110402535424
+        },
+        {
+          "timestamp": "2027-01-01T15:31:07.7767434Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 573853696,
+          "wddm_process_dedicated_bytes": 2697809920,
+          "wddm_process_committed_bytes": 3271663616,
+          "process_working_set_bytes": 1244368896,
+          "process_private_commit_bytes": 2037833728,
+          "os_available_bytes": 103016763392,
+          "os_commit_available_bytes": 109120053248
+        },
+        {
+          "timestamp": "2027-01-01T15:31:08.5641157Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 662093824,
+          "wddm_process_dedicated_bytes": 2802626560,
+          "wddm_process_committed_bytes": 3464720384,
+          "process_working_set_bytes": 1510576128,
+          "process_private_commit_bytes": 2466283520,
+          "os_available_bytes": 102943596544,
+          "os_commit_available_bytes": 108798349312
+        },
+        {
+          "timestamp": "2027-01-01T15:31:09.4198933Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 686706688,
+          "wddm_process_dedicated_bytes": 2997620736,
+          "wddm_process_committed_bytes": 3684327424,
+          "process_working_set_bytes": 1522032640,
+          "process_private_commit_bytes": 2489278464,
+          "os_available_bytes": 102707900416,
+          "os_commit_available_bytes": 108400525312
+        },
+        {
+          "timestamp": "2027-01-01T15:31:10.2435913Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 686706688,
+          "wddm_process_dedicated_bytes": 3067359232,
+          "wddm_process_committed_bytes": 3754065920,
+          "process_working_set_bytes": 1762697216,
+          "process_private_commit_bytes": 2769862656,
+          "os_available_bytes": 102559883264,
+          "os_commit_available_bytes": 108184723456
+        },
+        {
+          "timestamp": "2027-01-01T15:31:11.0646597Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 687255552,
+          "wddm_process_dedicated_bytes": 3120910336,
+          "wddm_process_committed_bytes": 3808165888,
+          "process_working_set_bytes": 1825337344,
+          "process_private_commit_bytes": 2854486016,
+          "os_available_bytes": 102407847936,
+          "os_commit_available_bytes": 107981905920
+        },
+        {
+          "timestamp": "2027-01-01T15:31:11.9046197Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 687255552,
+          "wddm_process_dedicated_bytes": 3166330880,
+          "wddm_process_committed_bytes": 4256239616,
+          "process_working_set_bytes": 1907044352,
+          "process_private_commit_bytes": 2952933376,
+          "os_available_bytes": 102222692352,
+          "os_commit_available_bytes": 107458191360
+        },
+        {
+          "timestamp": "2027-01-01T15:31:12.7194496Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3167444992,
+          "wddm_process_committed_bytes": 4391571456,
+          "process_working_set_bytes": 2467708928,
+          "process_private_commit_bytes": 3545329664,
+          "os_available_bytes": 101768265728,
+          "os_commit_available_bytes": 107439374336
+        },
+        {
+          "timestamp": "2027-01-01T15:31:13.4854688Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3167444992,
+          "wddm_process_committed_bytes": 4391571456,
+          "process_working_set_bytes": 2582904832,
+          "process_private_commit_bytes": 3693563904,
+          "os_available_bytes": 101793550336,
+          "os_commit_available_bytes": 107444297728
+        },
+        {
+          "timestamp": "2027-01-01T15:31:14.4465355Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3167444992,
+          "wddm_process_committed_bytes": 4391571456,
+          "process_working_set_bytes": 2482950144,
+          "process_private_commit_bytes": 3560275968,
+          "os_available_bytes": 101672558592,
+          "os_commit_available_bytes": 107390357504
+        },
+        {
+          "timestamp": "2027-01-01T15:31:15.2760581Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3167444992,
+          "wddm_process_committed_bytes": 4391571456,
+          "process_working_set_bytes": 2489352192,
+          "process_private_commit_bytes": 3579793408,
+          "os_available_bytes": 101775360000,
+          "os_commit_available_bytes": 107224272896
+        },
+        {
+          "timestamp": "2027-01-01T15:31:16.1024701Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3167444992,
+          "wddm_process_committed_bytes": 4391571456,
+          "process_working_set_bytes": 2468954112,
+          "process_private_commit_bytes": 3546173440,
+          "os_available_bytes": 101835165696,
+          "os_commit_available_bytes": 107337740288
+        },
+        {
+          "timestamp": "2027-01-01T15:31:16.9382650Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3167444992,
+          "wddm_process_committed_bytes": 4391571456,
+          "process_working_set_bytes": 2468769792,
+          "process_private_commit_bytes": 3514724352,
+          "os_available_bytes": 101591715840,
+          "os_commit_available_bytes": 107377524736
+        },
+        {
+          "timestamp": "2027-01-01T15:31:17.7662730Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3821051904,
+          "wddm_process_committed_bytes": 5045178368,
+          "process_working_set_bytes": 2580824064,
+          "process_private_commit_bytes": 3662958592,
+          "os_available_bytes": 101871022080,
+          "os_commit_available_bytes": 106738659328
+        },
+        {
+          "timestamp": "2027-01-01T15:31:18.7144265Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3821051904,
+          "wddm_process_committed_bytes": 5045178368,
+          "process_working_set_bytes": 2484035584,
+          "process_private_commit_bytes": 3529998336,
+          "os_available_bytes": 101705621504,
+          "os_commit_available_bytes": 106772525056
+        },
+        {
+          "timestamp": "2027-01-01T15:31:19.4801506Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3821051904,
+          "wddm_process_committed_bytes": 5045178368,
+          "process_working_set_bytes": 2490441728,
+          "process_private_commit_bytes": 3549585408,
+          "os_available_bytes": 101822562304,
+          "os_commit_available_bytes": 106649137152
+        },
+        {
+          "timestamp": "2027-01-01T15:31:20.2387820Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3821051904,
+          "wddm_process_committed_bytes": 5045178368,
+          "process_working_set_bytes": 2470031360,
+          "process_private_commit_bytes": 3515965440,
+          "os_available_bytes": 101904822272,
+          "os_commit_available_bytes": 106789015552
+        },
+        {
+          "timestamp": "2027-01-01T15:31:21.0679101Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3821051904,
+          "wddm_process_committed_bytes": 5045178368,
+          "process_working_set_bytes": 2480472064,
+          "process_private_commit_bytes": 3541708800,
+          "os_available_bytes": 101645557760,
+          "os_commit_available_bytes": 106789216256
+        },
+        {
+          "timestamp": "2027-01-01T15:31:21.8210136Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3821051904,
+          "wddm_process_committed_bytes": 5045178368,
+          "process_working_set_bytes": 2551504896,
+          "process_private_commit_bytes": 3659796480,
+          "os_available_bytes": 101792702464,
+          "os_commit_available_bytes": 106641739776
+        },
+        {
+          "timestamp": "2027-01-01T15:31:22.5912497Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3821051904,
+          "wddm_process_committed_bytes": 5045178368,
+          "process_working_set_bytes": 2470113280,
+          "process_private_commit_bytes": 3515965440,
+          "os_available_bytes": 101891694592,
+          "os_commit_available_bytes": 106774118400
+        },
+        {
+          "timestamp": "2027-01-01T15:31:23.3546970Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1214140416,
+          "wddm_process_dedicated_bytes": 3706781696,
+          "wddm_process_committed_bytes": 4920922112,
+          "process_working_set_bytes": 2035384320,
+          "process_private_commit_bytes": 3074531328,
+          "os_available_bytes": 102560145408,
+          "os_commit_available_bytes": 107451138048
+        }
+      ]
+    },
+    {
+      "variant": "baseline",
+      "setting": "fine",
+      "scene": "room",
+      "driver": "32.0.32031.5009",
+      "scope": "Separate memory diagnostic with periodic WDDM process/adapter and OS samples; maximum observed is a sampled lower bound, not instantaneous peak or pure physical VRAM. Timing excluded from performance.",
+      "num_samples": 32,
+      "max_gpu_records": 1,
+      "peak_observed": {
+        "wddm_process_shared_bytes": 1232515072,
+        "wddm_process_dedicated_bytes": 3234693120,
+        "wddm_process_committed_bytes": 4467208192,
+        "process_working_set_bytes": 2687590400,
+        "process_private_commit_bytes": 3845206016
+      },
+      "min_observed": {
+        "os_available_bytes": 101614206976,
+        "os_commit_available_bytes": 107107397632
+      },
+      "samples": [
+        {
+          "timestamp": "2027-01-01T15:31:49.5222398Z",
+          "gpu_process_records": 0,
+          "wddm_process_shared_bytes": 0,
+          "wddm_process_dedicated_bytes": 0,
+          "wddm_process_committed_bytes": 0,
+          "process_working_set_bytes": 15224832,
+          "process_private_commit_bytes": 6373376,
+          "os_available_bytes": 104380858368,
+          "os_commit_available_bytes": 113022291968
+        },
+        {
+          "timestamp": "2027-01-01T15:31:50.2722716Z",
+          "gpu_process_records": 0,
+          "wddm_process_shared_bytes": 0,
+          "wddm_process_dedicated_bytes": 0,
+          "wddm_process_committed_bytes": 0,
+          "process_working_set_bytes": 334450688,
+          "process_private_commit_bytes": 1041944576,
+          "os_available_bytes": 103993995264,
+          "os_commit_available_bytes": 112744120320
+        },
+        {
+          "timestamp": "2027-01-01T15:31:51.0273102Z",
+          "gpu_process_records": 0,
+          "wddm_process_shared_bytes": 0,
+          "wddm_process_dedicated_bytes": 0,
+          "wddm_process_committed_bytes": 0,
+          "process_working_set_bytes": 422371328,
+          "process_private_commit_bytes": 1102639104,
+          "os_available_bytes": 103956496384,
+          "os_commit_available_bytes": 112710836224
+        },
+        {
+          "timestamp": "2027-01-01T15:31:51.7770120Z",
+          "gpu_process_records": 0,
+          "wddm_process_shared_bytes": 0,
+          "wddm_process_dedicated_bytes": 0,
+          "wddm_process_committed_bytes": 0,
+          "process_working_set_bytes": 447930368,
+          "process_private_commit_bytes": 1127915520,
+          "os_available_bytes": 103939186688,
+          "os_commit_available_bytes": 112685113344
+        },
+        {
+          "timestamp": "2027-01-01T15:31:52.5533568Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 6815744,
+          "wddm_process_dedicated_bytes": 176648192,
+          "wddm_process_committed_bytes": 317681664,
+          "process_working_set_bytes": 513392640,
+          "process_private_commit_bytes": 1208934400,
+          "os_available_bytes": 103834427392,
+          "os_commit_available_bytes": 111899881472
+        },
+        {
+          "timestamp": "2027-01-01T15:31:53.3288280Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 567623680,
+          "wddm_process_dedicated_bytes": 1644949504,
+          "wddm_process_committed_bytes": 2212573184,
+          "process_working_set_bytes": 1138352128,
+          "process_private_commit_bytes": 1871749120,
+          "os_available_bytes": 103205683200,
+          "os_commit_available_bytes": 110267727872
+        },
+        {
+          "timestamp": "2027-01-01T15:31:54.0840351Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 573853696,
+          "wddm_process_dedicated_bytes": 2697809920,
+          "wddm_process_committed_bytes": 3271663616,
+          "process_working_set_bytes": 1243934720,
+          "process_private_commit_bytes": 2037387264,
+          "os_available_bytes": 103075450880,
+          "os_commit_available_bytes": 109068693504
+        },
+        {
+          "timestamp": "2027-01-01T15:31:54.8312909Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 670482432,
+          "wddm_process_dedicated_bytes": 2869874688,
+          "wddm_process_committed_bytes": 3540357120,
+          "process_working_set_bytes": 1599520768,
+          "process_private_commit_bytes": 2612592640,
+          "os_available_bytes": 102779490304,
+          "os_commit_available_bytes": 108560797696
+        },
+        {
+          "timestamp": "2027-01-01T15:31:55.5971515Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 680022016,
+          "wddm_process_dedicated_bytes": 2983792640,
+          "wddm_process_committed_bytes": 3663814656,
+          "process_working_set_bytes": 1456472064,
+          "process_private_commit_bytes": 2429919232,
+          "os_available_bytes": 102877147136,
+          "os_commit_available_bytes": 108588851200
+        },
+        {
+          "timestamp": "2027-01-01T15:31:56.3506761Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 695095296,
+          "wddm_process_dedicated_bytes": 3079553024,
+          "wddm_process_committed_bytes": 3774648320,
+          "process_working_set_bytes": 1628590080,
+          "process_private_commit_bytes": 2672865280,
+          "os_available_bytes": 102746341376,
+          "os_commit_available_bytes": 108363608064
+        },
+        {
+          "timestamp": "2027-01-01T15:31:57.0968985Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 695111680,
+          "wddm_process_dedicated_bytes": 3183570944,
+          "wddm_process_committed_bytes": 3878682624,
+          "process_working_set_bytes": 1786540032,
+          "process_private_commit_bytes": 2869432320,
+          "os_available_bytes": 102568148992,
+          "os_commit_available_bytes": 108082524160
+        },
+        {
+          "timestamp": "2027-01-01T15:31:57.8625449Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 695644160,
+          "wddm_process_dedicated_bytes": 3233579008,
+          "wddm_process_committed_bytes": 3929223168,
+          "process_working_set_bytes": 1903308800,
+          "process_private_commit_bytes": 3011272704,
+          "os_available_bytes": 102465372160,
+          "os_commit_available_bytes": 107922149376
+        },
+        {
+          "timestamp": "2027-01-01T15:31:58.7421763Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2043830272,
+          "process_private_commit_bytes": 3611525120,
+          "os_available_bytes": 101756272640,
+          "os_commit_available_bytes": 107299303424
+        },
+        {
+          "timestamp": "2027-01-01T15:31:59.5068383Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2483970048,
+          "process_private_commit_bytes": 3628888064,
+          "os_available_bytes": 101614206976,
+          "os_commit_available_bytes": 107296755712
+        },
+        {
+          "timestamp": "2027-01-01T15:32:00.2402213Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2668158976,
+          "process_private_commit_bytes": 3844366336,
+          "os_available_bytes": 101696360448,
+          "os_commit_available_bytes": 107107397632
+        },
+        {
+          "timestamp": "2027-01-01T15:32:01.0027902Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2484211712,
+          "process_private_commit_bytes": 3628756992,
+          "os_available_bytes": 101888819200,
+          "os_commit_available_bytes": 107320287232
+        },
+        {
+          "timestamp": "2027-01-01T15:32:01.8422327Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2494304256,
+          "process_private_commit_bytes": 3652423680,
+          "os_available_bytes": 101628067840,
+          "os_commit_available_bytes": 107322548224
+        },
+        {
+          "timestamp": "2027-01-01T15:32:02.6123371Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2505666560,
+          "process_private_commit_bytes": 3663347712,
+          "os_available_bytes": 101726871552,
+          "os_commit_available_bytes": 107109117952
+        },
+        {
+          "timestamp": "2027-01-01T15:32:03.3606421Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2686160896,
+          "process_private_commit_bytes": 3845206016,
+          "os_available_bytes": 101895454720,
+          "os_commit_available_bytes": 107329978368
+        },
+        {
+          "timestamp": "2027-01-01T15:32:04.1310502Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2484772864,
+          "process_private_commit_bytes": 3629248512,
+          "os_available_bytes": 101894791168,
+          "os_commit_available_bytes": 107360002048
+        },
+        {
+          "timestamp": "2027-01-01T15:32:04.8917884Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2484604928,
+          "process_private_commit_bytes": 3597803520,
+          "os_available_bytes": 101645611008,
+          "os_commit_available_bytes": 107377156096
+        },
+        {
+          "timestamp": "2027-01-01T15:32:05.6349944Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2656149504,
+          "process_private_commit_bytes": 3813281792,
+          "os_available_bytes": 101731000320,
+          "os_commit_available_bytes": 107166101504
+        },
+        {
+          "timestamp": "2027-01-01T15:32:06.3899389Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2484604928,
+          "process_private_commit_bytes": 3597803520,
+          "os_available_bytes": 101912559616,
+          "os_commit_available_bytes": 107384844288
+        },
+        {
+          "timestamp": "2027-01-01T15:32:07.2985110Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2494078976,
+          "process_private_commit_bytes": 3607277568,
+          "os_available_bytes": 101670612992,
+          "os_commit_available_bytes": 107353718784
+        },
+        {
+          "timestamp": "2027-01-01T15:32:08.0770772Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2507255808,
+          "process_private_commit_bytes": 3633627136,
+          "os_available_bytes": 101812436992,
+          "os_commit_available_bytes": 107215523840
+        },
+        {
+          "timestamp": "2027-01-01T15:32:08.8282134Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2679365632,
+          "process_private_commit_bytes": 3815485440,
+          "os_available_bytes": 101712396288,
+          "os_commit_available_bytes": 107167293440
+        },
+        {
+          "timestamp": "2027-01-01T15:32:09.6065349Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2486841344,
+          "process_private_commit_bytes": 3600007168,
+          "os_available_bytes": 101912391680,
+          "os_commit_available_bytes": 107386146816
+        },
+        {
+          "timestamp": "2027-01-01T15:32:10.3604717Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2486685696,
+          "process_private_commit_bytes": 3599810560,
+          "os_available_bytes": 101650546688,
+          "os_commit_available_bytes": 107384696832
+        },
+        {
+          "timestamp": "2027-01-01T15:32:11.1083766Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2649792512,
+          "process_private_commit_bytes": 3767910400,
+          "os_available_bytes": 101741801472,
+          "os_commit_available_bytes": 107171008512
+        },
+        {
+          "timestamp": "2027-01-01T15:32:11.9162556Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2687590400,
+          "process_private_commit_bytes": 3815288832,
+          "os_available_bytes": 101902548992,
+          "os_commit_available_bytes": 107377885184
+        },
+        {
+          "timestamp": "2027-01-01T15:32:12.6915223Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1214140416,
+          "wddm_process_dedicated_bytes": 3053174784,
+          "wddm_process_committed_bytes": 4267315200,
+          "process_working_set_bytes": 2486882304,
+          "process_private_commit_bytes": 3600007168,
+          "os_available_bytes": 101927522304,
+          "os_commit_available_bytes": 107400622080
+        },
+        {
+          "timestamp": "2027-01-01T15:32:13.4544065Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1214140416,
+          "wddm_process_dedicated_bytes": 3053174784,
+          "wddm_process_committed_bytes": 4267315200,
+          "process_working_set_bytes": 2004893696,
+          "process_private_commit_bytes": 3109453824,
+          "os_available_bytes": 102623047680,
+          "os_commit_available_bytes": 108104601600
+        }
+      ]
+    },
+    {
+      "variant": "overlap",
+      "setting": "fastest",
+      "scene": "room",
+      "driver": "32.0.32031.5009",
+      "scope": "Separate memory diagnostic with periodic WDDM process/adapter and OS samples; maximum observed is a sampled lower bound, not instantaneous peak or pure physical VRAM. Timing excluded from performance.",
+      "num_samples": 25,
+      "max_gpu_records": 1,
+      "peak_observed": {
+        "wddm_process_shared_bytes": 1224126464,
+        "wddm_process_dedicated_bytes": 3821051904,
+        "wddm_process_committed_bytes": 5045178368,
+        "process_working_set_bytes": 2581475328,
+        "process_private_commit_bytes": 3693924352
+      },
+      "min_observed": {
+        "os_available_bytes": 101528449024,
+        "os_commit_available_bytes": 106647474176
+      },
+      "samples": [
+        {
+          "timestamp": "2027-01-01T15:31:26.9366428Z",
+          "gpu_process_records": 0,
+          "wddm_process_shared_bytes": 0,
+          "wddm_process_dedicated_bytes": 0,
+          "wddm_process_committed_bytes": 0,
+          "process_working_set_bytes": 15278080,
+          "process_private_commit_bytes": 6381568,
+          "os_available_bytes": 104408117248,
+          "os_commit_available_bytes": 113048494080
+        },
+        {
+          "timestamp": "2027-01-01T15:31:27.7079050Z",
+          "gpu_process_records": 0,
+          "wddm_process_shared_bytes": 0,
+          "wddm_process_dedicated_bytes": 0,
+          "wddm_process_committed_bytes": 0,
+          "process_working_set_bytes": 294666240,
+          "process_private_commit_bytes": 1017368576,
+          "os_available_bytes": 104017981440,
+          "os_commit_available_bytes": 112756641792
+        },
+        {
+          "timestamp": "2027-01-01T15:31:28.5050455Z",
+          "gpu_process_records": 0,
+          "wddm_process_shared_bytes": 0,
+          "wddm_process_dedicated_bytes": 0,
+          "wddm_process_committed_bytes": 0,
+          "process_working_set_bytes": 420229120,
+          "process_private_commit_bytes": 1100726272,
+          "os_available_bytes": 103958749184,
+          "os_commit_available_bytes": 112709214208
+        },
+        {
+          "timestamp": "2027-01-01T15:31:29.2675207Z",
+          "gpu_process_records": 0,
+          "wddm_process_shared_bytes": 0,
+          "wddm_process_dedicated_bytes": 0,
+          "wddm_process_committed_bytes": 0,
+          "process_working_set_bytes": 448561152,
+          "process_private_commit_bytes": 1128157184,
+          "os_available_bytes": 103927648256,
+          "os_commit_available_bytes": 112679747584
+        },
+        {
+          "timestamp": "2027-01-01T15:31:30.0447642Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 6815744,
+          "wddm_process_dedicated_bytes": 176648192,
+          "wddm_process_committed_bytes": 183463936,
+          "process_working_set_bytes": 513404928,
+          "process_private_commit_bytes": 1208672256,
+          "os_available_bytes": 103864643584,
+          "os_commit_available_bytes": 112435154944
+        },
+        {
+          "timestamp": "2027-01-01T15:31:30.8410735Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 568721408,
+          "wddm_process_dedicated_bytes": 2014814208,
+          "wddm_process_committed_bytes": 2583535616,
+          "process_working_set_bytes": 1163788288,
+          "process_private_commit_bytes": 1902063616,
+          "os_available_bytes": 102935908352,
+          "os_commit_available_bytes": 110217912320
+        },
+        {
+          "timestamp": "2027-01-01T15:31:31.5949715Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 589340672,
+          "wddm_process_dedicated_bytes": 2717671424,
+          "wddm_process_committed_bytes": 3307012096,
+          "process_working_set_bytes": 1329250304,
+          "process_private_commit_bytes": 2123378688,
+          "os_available_bytes": 103041155072,
+          "os_commit_available_bytes": 109015183360
+        },
+        {
+          "timestamp": "2027-01-01T15:31:32.3611325Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 671633408,
+          "wddm_process_dedicated_bytes": 2916544512,
+          "wddm_process_committed_bytes": 3588177920,
+          "process_working_set_bytes": 1456812032,
+          "process_private_commit_bytes": 2362957824,
+          "os_available_bytes": 102879350784,
+          "os_commit_available_bytes": 108667621376
+        },
+        {
+          "timestamp": "2027-01-01T15:31:33.0996963Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 686706688,
+          "wddm_process_dedicated_bytes": 3012304896,
+          "wddm_process_committed_bytes": 3699011584,
+          "process_working_set_bytes": 1620434944,
+          "process_private_commit_bytes": 2597199872,
+          "os_available_bytes": 102738575360,
+          "os_commit_available_bytes": 108430262272
+        },
+        {
+          "timestamp": "2027-01-01T15:31:33.8724457Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 686723072,
+          "wddm_process_dedicated_bytes": 3116322816,
+          "wddm_process_committed_bytes": 3803045888,
+          "process_working_set_bytes": 1770262528,
+          "process_private_commit_bytes": 2786578432,
+          "os_available_bytes": 102562615296,
+          "os_commit_available_bytes": 108159262720
+        },
+        {
+          "timestamp": "2027-01-01T15:31:34.6361877Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 687255552,
+          "wddm_process_dedicated_bytes": 3166330880,
+          "wddm_process_committed_bytes": 3853586432,
+          "process_working_set_bytes": 1893588992,
+          "process_private_commit_bytes": 2934124544,
+          "os_available_bytes": 102455570432,
+          "os_commit_available_bytes": 107996626944
+        },
+        {
+          "timestamp": "2027-01-01T15:31:35.5791248Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3167444992,
+          "wddm_process_committed_bytes": 4391571456,
+          "process_working_set_bytes": 2449752064,
+          "process_private_commit_bytes": 3529355264,
+          "os_available_bytes": 101707845632,
+          "os_commit_available_bytes": 107403431936
+        },
+        {
+          "timestamp": "2027-01-01T15:31:36.3552285Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3167444992,
+          "wddm_process_committed_bytes": 4391571456,
+          "process_working_set_bytes": 2562654208,
+          "process_private_commit_bytes": 3693924352,
+          "os_available_bytes": 101583716352,
+          "os_commit_available_bytes": 107263135744
+        },
+        {
+          "timestamp": "2027-01-01T15:31:37.2781928Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3167444992,
+          "wddm_process_committed_bytes": 4391571456,
+          "process_working_set_bytes": 2468601856,
+          "process_private_commit_bytes": 3545559040,
+          "os_available_bytes": 101896433664,
+          "os_commit_available_bytes": 107417710592
+        },
+        {
+          "timestamp": "2027-01-01T15:31:38.0429753Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3167444992,
+          "wddm_process_committed_bytes": 4391571456,
+          "process_working_set_bytes": 2491080704,
+          "process_private_commit_bytes": 3581202432,
+          "os_available_bytes": 101553008640,
+          "os_commit_available_bytes": 107271737344
+        },
+        {
+          "timestamp": "2027-01-01T15:31:38.7850975Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3167444992,
+          "wddm_process_committed_bytes": 4391571456,
+          "process_working_set_bytes": 2470666240,
+          "process_private_commit_bytes": 3547582464,
+          "os_available_bytes": 101908275200,
+          "os_commit_available_bytes": 107419058176
+        },
+        {
+          "timestamp": "2027-01-01T15:31:39.6017912Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3821051904,
+          "wddm_process_committed_bytes": 5045178368,
+          "process_working_set_bytes": 2472120320,
+          "process_private_commit_bytes": 3517759488,
+          "os_available_bytes": 101916418048,
+          "os_commit_available_bytes": 106802130944
+        },
+        {
+          "timestamp": "2027-01-01T15:31:40.3717828Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3821051904,
+          "wddm_process_committed_bytes": 5045178368,
+          "process_working_set_bytes": 2581475328,
+          "process_private_commit_bytes": 3664367616,
+          "os_available_bytes": 101911969792,
+          "os_commit_available_bytes": 106797658112
+        },
+        {
+          "timestamp": "2027-01-01T15:31:41.3478350Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3821051904,
+          "wddm_process_committed_bytes": 5045178368,
+          "process_working_set_bytes": 2480918528,
+          "process_private_commit_bytes": 3526778880,
+          "os_available_bytes": 101651148800,
+          "os_commit_available_bytes": 106771828736
+        },
+        {
+          "timestamp": "2027-01-01T15:31:42.1172154Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3821051904,
+          "wddm_process_committed_bytes": 5045178368,
+          "process_working_set_bytes": 2560737280,
+          "process_private_commit_bytes": 3664564224,
+          "os_available_bytes": 101528449024,
+          "os_commit_available_bytes": 106647474176
+        },
+        {
+          "timestamp": "2027-01-01T15:31:42.8581957Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3821051904,
+          "wddm_process_committed_bytes": 5045178368,
+          "process_working_set_bytes": 2470735872,
+          "process_private_commit_bytes": 3516329984,
+          "os_available_bytes": 101904896000,
+          "os_commit_available_bytes": 106789724160
+        },
+        {
+          "timestamp": "2027-01-01T15:31:43.6367764Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3821051904,
+          "wddm_process_committed_bytes": 5045178368,
+          "process_working_set_bytes": 2471583744,
+          "process_private_commit_bytes": 3517140992,
+          "os_available_bytes": 101890256896,
+          "os_commit_available_bytes": 106760552448
+        },
+        {
+          "timestamp": "2027-01-01T15:31:44.3854695Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1224126464,
+          "wddm_process_dedicated_bytes": 3821051904,
+          "wddm_process_committed_bytes": 5045178368,
+          "process_working_set_bytes": 2471784448,
+          "process_private_commit_bytes": 3517337600,
+          "os_available_bytes": 101908717568,
+          "os_commit_available_bytes": 106792984576
+        },
+        {
+          "timestamp": "2027-01-01T15:31:45.1364141Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1214140416,
+          "wddm_process_dedicated_bytes": 3706781696,
+          "wddm_process_committed_bytes": 4920922112,
+          "process_working_set_bytes": 2443632640,
+          "process_private_commit_bytes": 3489763328,
+          "os_available_bytes": 102038958080,
+          "os_commit_available_bytes": 106922328064
+        },
+        {
+          "timestamp": "2027-01-01T15:31:45.8748342Z",
+          "gpu_process_records": 0,
+          "wddm_process_shared_bytes": 0,
+          "wddm_process_dedicated_bytes": 0,
+          "wddm_process_committed_bytes": 0,
+          "process_working_set_bytes": 1701810176,
+          "process_private_commit_bytes": 1926819840,
+          "os_available_bytes": 104404795392,
+          "os_commit_available_bytes": 113821138944
+        }
+      ]
+    },
+    {
+      "variant": "overlap",
+      "setting": "fine",
+      "scene": "room",
+      "driver": "32.0.32031.5009",
+      "scope": "Separate memory diagnostic with periodic WDDM process/adapter and OS samples; maximum observed is a sampled lower bound, not instantaneous peak or pure physical VRAM. Timing excluded from performance.",
+      "num_samples": 31,
+      "max_gpu_records": 1,
+      "peak_observed": {
+        "wddm_process_shared_bytes": 1232515072,
+        "wddm_process_dedicated_bytes": 3234693120,
+        "wddm_process_committed_bytes": 4467208192,
+        "process_working_set_bytes": 2676129792,
+        "process_private_commit_bytes": 3839246336
+      },
+      "min_observed": {
+        "os_available_bytes": 101494714368,
+        "os_commit_available_bytes": 107148931072
+      },
+      "samples": [
+        {
+          "timestamp": "2027-01-01T15:32:17.0455554Z",
+          "gpu_process_records": 0,
+          "wddm_process_shared_bytes": 0,
+          "wddm_process_dedicated_bytes": 0,
+          "wddm_process_committed_bytes": 0,
+          "process_working_set_bytes": 15257600,
+          "process_private_commit_bytes": 6402048,
+          "os_available_bytes": 104416010240,
+          "os_commit_available_bytes": 113055793152
+        },
+        {
+          "timestamp": "2027-01-01T15:32:17.8301329Z",
+          "gpu_process_records": 0,
+          "wddm_process_shared_bytes": 0,
+          "wddm_process_dedicated_bytes": 0,
+          "wddm_process_committed_bytes": 0,
+          "process_working_set_bytes": 294277120,
+          "process_private_commit_bytes": 1017077760,
+          "os_available_bytes": 104045469696,
+          "os_commit_available_bytes": 112781791232
+        },
+        {
+          "timestamp": "2027-01-01T15:32:18.5841423Z",
+          "gpu_process_records": 0,
+          "wddm_process_shared_bytes": 0,
+          "wddm_process_dedicated_bytes": 0,
+          "wddm_process_committed_bytes": 0,
+          "process_working_set_bytes": 419778560,
+          "process_private_commit_bytes": 1100058624,
+          "os_available_bytes": 103989960704,
+          "os_commit_available_bytes": 112746389504
+        },
+        {
+          "timestamp": "2027-01-01T15:32:19.3399932Z",
+          "gpu_process_records": 0,
+          "wddm_process_shared_bytes": 0,
+          "wddm_process_dedicated_bytes": 0,
+          "wddm_process_committed_bytes": 0,
+          "process_working_set_bytes": 443875328,
+          "process_private_commit_bytes": 1123930112,
+          "os_available_bytes": 103988469760,
+          "os_commit_available_bytes": 112727134208
+        },
+        {
+          "timestamp": "2027-01-01T15:32:20.0847059Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 6754304,
+          "wddm_process_dedicated_bytes": 176648192,
+          "wddm_process_committed_bytes": 183402496,
+          "process_working_set_bytes": 483205120,
+          "process_private_commit_bytes": 1163907072,
+          "os_available_bytes": 103909437440,
+          "os_commit_available_bytes": 112479461376
+        },
+        {
+          "timestamp": "2027-01-01T15:32:20.8967638Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 567623680,
+          "wddm_process_dedicated_bytes": 1644949504,
+          "wddm_process_committed_bytes": 2212573184,
+          "process_working_set_bytes": 1164824576,
+          "process_private_commit_bytes": 1902940160,
+          "os_available_bytes": 102984421376,
+          "os_commit_available_bytes": 110301253632
+        },
+        {
+          "timestamp": "2027-01-01T15:32:21.6642121Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 573853696,
+          "wddm_process_dedicated_bytes": 2697809920,
+          "wddm_process_committed_bytes": 3271663616,
+          "process_working_set_bytes": 1244307456,
+          "process_private_commit_bytes": 2037538816,
+          "os_available_bytes": 102863396864,
+          "os_commit_available_bytes": 109104783360
+        },
+        {
+          "timestamp": "2027-01-01T15:32:22.4068055Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 670482432,
+          "wddm_process_dedicated_bytes": 2869874688,
+          "wddm_process_committed_bytes": 3540357120,
+          "process_working_set_bytes": 1600729088,
+          "process_private_commit_bytes": 2613510144,
+          "os_available_bytes": 102809452544,
+          "os_commit_available_bytes": 108594933760
+        },
+        {
+          "timestamp": "2027-01-01T15:32:23.1687909Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 680022016,
+          "wddm_process_dedicated_bytes": 2983792640,
+          "wddm_process_committed_bytes": 3663814656,
+          "process_working_set_bytes": 1480241152,
+          "process_private_commit_bytes": 2520252416,
+          "os_available_bytes": 102904770560,
+          "os_commit_available_bytes": 108617613312
+        },
+        {
+          "timestamp": "2027-01-01T15:32:23.9049611Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 695095296,
+          "wddm_process_dedicated_bytes": 3089383424,
+          "wddm_process_committed_bytes": 3784478720,
+          "process_working_set_bytes": 1636286464,
+          "process_private_commit_bytes": 2687995904,
+          "os_available_bytes": 102761054208,
+          "os_commit_available_bytes": 108383105024
+        },
+        {
+          "timestamp": "2027-01-01T15:32:24.6531945Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 695111680,
+          "wddm_process_dedicated_bytes": 3183570944,
+          "wddm_process_committed_bytes": 3878682624,
+          "process_working_set_bytes": 1778864128,
+          "process_private_commit_bytes": 2860380160,
+          "os_available_bytes": 102607835136,
+          "os_commit_available_bytes": 108129734656
+        },
+        {
+          "timestamp": "2027-01-01T15:32:25.4140400Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 695644160,
+          "wddm_process_dedicated_bytes": 3233579008,
+          "wddm_process_committed_bytes": 3929223168,
+          "process_working_set_bytes": 1895821312,
+          "process_private_commit_bytes": 3002875904,
+          "os_available_bytes": 102508453888,
+          "os_commit_available_bytes": 107975352320
+        },
+        {
+          "timestamp": "2027-01-01T15:32:26.2864722Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2116554752,
+          "process_private_commit_bytes": 3602685952,
+          "os_available_bytes": 101753544704,
+          "os_commit_available_bytes": 107337031680
+        },
+        {
+          "timestamp": "2027-01-01T15:32:27.0378414Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2495983616,
+          "process_private_commit_bytes": 3653480448,
+          "os_available_bytes": 101494714368,
+          "os_commit_available_bytes": 107154325504
+        },
+        {
+          "timestamp": "2027-01-01T15:32:27.7981790Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2672324608,
+          "process_private_commit_bytes": 3835334656,
+          "os_available_bytes": 101929250816,
+          "os_commit_available_bytes": 107371532288
+        },
+        {
+          "timestamp": "2027-01-01T15:32:28.5417249Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2475749376,
+          "process_private_commit_bytes": 3619729408,
+          "os_available_bytes": 101920059392,
+          "os_commit_available_bytes": 107362504704
+        },
+        {
+          "timestamp": "2027-01-01T15:32:29.3081289Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2479824896,
+          "process_private_commit_bytes": 3623772160,
+          "os_available_bytes": 101648187392,
+          "os_commit_available_bytes": 107341488128
+        },
+        {
+          "timestamp": "2027-01-01T15:32:30.0502700Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2663915520,
+          "process_private_commit_bytes": 3839246336,
+          "os_available_bytes": 101725405184,
+          "os_commit_available_bytes": 107148931072
+        },
+        {
+          "timestamp": "2027-01-01T15:32:30.8195611Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2479824896,
+          "process_private_commit_bytes": 3623772160,
+          "os_available_bytes": 101923098624,
+          "os_commit_available_bytes": 107368148992
+        },
+        {
+          "timestamp": "2027-01-01T15:32:31.6904483Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2494816256,
+          "process_private_commit_bytes": 3618865152,
+          "os_available_bytes": 101678231552,
+          "os_commit_available_bytes": 107392319488
+        },
+        {
+          "timestamp": "2027-01-01T15:32:32.4275116Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2650693632,
+          "process_private_commit_bytes": 3807318016,
+          "os_available_bytes": 101504749568,
+          "os_commit_available_bytes": 107183759360
+        },
+        {
+          "timestamp": "2027-01-01T15:32:33.1565789Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2479185920,
+          "process_private_commit_bytes": 3591843840,
+          "os_available_bytes": 101926662144,
+          "os_commit_available_bytes": 107400654848
+        },
+        {
+          "timestamp": "2027-01-01T15:32:34.0717799Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2479390720,
+          "process_private_commit_bytes": 3592040448,
+          "os_available_bytes": 101811585024,
+          "os_commit_available_bytes": 107372515328
+        },
+        {
+          "timestamp": "2027-01-01T15:32:34.8295578Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2499829760,
+          "process_private_commit_bytes": 3625660416,
+          "os_available_bytes": 101588934656,
+          "os_commit_available_bytes": 107184742400
+        },
+        {
+          "timestamp": "2027-01-01T15:32:35.5966478Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2676129792,
+          "process_private_commit_bytes": 3807514624,
+          "os_available_bytes": 101932122112,
+          "os_commit_available_bytes": 107408449536
+        },
+        {
+          "timestamp": "2027-01-01T15:32:36.3456050Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2479415296,
+          "process_private_commit_bytes": 3592040448,
+          "os_available_bytes": 101932810240,
+          "os_commit_available_bytes": 107405242368
+        },
+        {
+          "timestamp": "2027-01-01T15:32:37.1111483Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2479251456,
+          "process_private_commit_bytes": 3591843840,
+          "os_available_bytes": 101832290304,
+          "os_commit_available_bytes": 107377307648
+        },
+        {
+          "timestamp": "2027-01-01T15:32:37.8719369Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2659147776,
+          "process_private_commit_bytes": 3807318016,
+          "os_available_bytes": 101663469568,
+          "os_commit_available_bytes": 107197169664
+        },
+        {
+          "timestamp": "2027-01-01T15:32:38.6573926Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1232515072,
+          "wddm_process_dedicated_bytes": 3234693120,
+          "wddm_process_committed_bytes": 4467208192,
+          "process_working_set_bytes": 2479452160,
+          "process_private_commit_bytes": 3592040448,
+          "os_available_bytes": 101937078272,
+          "os_commit_available_bytes": 107411750912
+        },
+        {
+          "timestamp": "2027-01-01T15:32:39.4083423Z",
+          "gpu_process_records": 1,
+          "wddm_process_shared_bytes": 1214140416,
+          "wddm_process_dedicated_bytes": 3053174784,
+          "wddm_process_committed_bytes": 4267315200,
+          "process_working_set_bytes": 2451320832,
+          "process_private_commit_bytes": 3564478464,
+          "os_available_bytes": 102194720768,
+          "os_commit_available_bytes": 107667013632
+        },
+        {
+          "timestamp": "2027-01-01T15:32:40.1413347Z",
+          "gpu_process_records": 0,
+          "wddm_process_shared_bytes": 0,
+          "wddm_process_dedicated_bytes": 0,
+          "wddm_process_committed_bytes": 0,
+          "process_working_set_bytes": 1077469184,
+          "process_private_commit_bytes": 1231388672,
+          "os_available_bytes": 104441200640,
+          "os_commit_available_bytes": 113860919296
+        }
+      ]
+    }
+  ]
+}

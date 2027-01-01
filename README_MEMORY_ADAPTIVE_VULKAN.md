@@ -186,3 +186,101 @@ now checks the physical driver version/status and visible AMD installer
 at case boundaries, writes per-case provenance and rejects reused result
 tags from another driver. These extra runtime guards are syntax-checked
 but not yet tested through a deliberate driver change.
+
+## AMD Adrenalin 26.12.1 completed rerun (2027-01-02 JST)
+
+Radeon 8060S, driver 32.0.32031.5009, Vulkan SDK 1.4.370.0, HIP ROCm 10.4.
+Identical 13 scenes and presets, one warmup plus five timed trials per
+case, 52 process cases / **260 measured trials**. All case-boundary
+driver checks succeeded, AMD installer inactive, exit code zero.
+Windows Kernel-PnP Configuration event query during the experiment
+returned no matching AMD display configuration events. ACE Music had
+already stopped and the GPU was exclusively assigned. Measurements
+are file-to-pose elapsed time, not full 3D Gaussian training.
+
+| Dataset / preset | Baseline (s) | Overlap (s) | Baseline AUC1 / AUC5 (%) | Overlap AUC1 / AUC5 (%) | Registered min sum |
+|---|---:|---:|---:|---:|---:|
+| Mip-NeRF360 (9), Fastest | 1.334862 | **1.216794** | 89.6942 / 97.8167 | 89.6794 / 97.8137 | 1939/1940 both |
+| Mip-NeRF360 (9), Fine | 1.807751 | **1.673401** | 92.2045 / 98.4101 | 92.1845 / 98.4061 | 1940/1940 both |
+| All13, Fastest | 1.323726 | **1.218277** | 88.9703 / 97.5745 | 88.9785 / 97.5855 | 2978/2980 both |
+| All13, Fine | 1.771386 | **1.663289** | 91.0331 / 98.0592 | 91.0283 / 98.0684 | 2979/2980 both |
+
+All 26 candidate-vs-baseline per-scene quality gates passed. On all13
+the overlap saves **7.97% Fastest / 6.10% Fine** elapsed time, while
+no registration is lost. Fine Stump alone is 0.8% slower; this is not
+a universal speedup. Selected adaptive batch sizes remained SIFT16,
+vote1024 and match512 across every case, so the benefit comes from
+decode/SIFT overlap, not allocating all available memory.
+
+The matching Mip-NeRF360 paper ([arXiv v1](https://arxiv.org/html/2612.45186v1))
+RTX 4090 pose-only timing is 0.42s Fastest and 0.63s Fine. The 8060S
+achieves 34.52% and 37.65% of these reported rates, respectively.
+As context only, nominal FP32 throughput ratio 29.7/82.6 TFLOPS is
+35.96%, so the measured relative rates are 96.0% and 104.7% of that
+ratio. Different GPU architectures, CPUs, host overheads and
+implementations preclude equating this with theoretical GPU utilization.
+The paper AUC1/5 is 88.8/97.7 for Fastest and 90.9/98.1 for Fine.
+No 4090 was locally measured; no 3DGS training performance claim.
+
+### Direct old-vs-new driver comparison: strict matched subsets only
+
+| Setting / variant | Old 26.11.2 (s) | New 26.12.1 (s) | Elapsed time reduction |
+|---|---:|---:|---:|
+| Fastest, baseline (6) | 1.538655 | 1.526377 | 0.80% |
+| Fastest, overlap (6) | 1.390721 | 1.378210 | 0.90% |
+| Fine, baseline (4) | 2.359608 | 2.381173 | -0.91% |
+| Fine, overlap (4) | 2.217194 | 2.192286 | 1.12% |
+
+No material driver-only performance change established. There is
+separate run-to-run variance and a reboot; the ±1% differences should
+not be presented as a statistically established enhancement. Registration
+identical on each strict subset. No use of the interrupted old-driver cases.
+
+### Measured memory, not just a nominal budget
+
+Full260 timed trials include PyTorch allocation/reservation instrumentation:
+maximum 1,869,997,056 B (1.742 GiB) allocated and 2,592,079,872 B
+(2.414 GiB) reserved, both Room Fastest overlap. These exclude direct HIP
+and Vulkan mallocs. Four separate Room memory diagnostics (311 images;
+Fastest/Fine x baseline/overlap, one warmup and five repeats each) sampled
+Windows WDDM process counters, process working set and OS memory;
+110 samples total, no concurrency with timed benchmark. Process tree
+counting detected one GPU process record at any sample. The following
+observed maximum GPU-process commitments include WDDM tracked allocations:
+
+| Room preset | Baseline total committed | Overlap total committed |
+|---|---:|---:|
+| Fastest | 5,045,178,368 B (4.70 GiB) | 5,045,178,368 B (4.70 GiB) |
+| Fine | 4,467,208,192 B (4.16 GiB) | 4,467,208,192 B (4.16 GiB) |
+
+Fastest max separately sampled dedicated/shared counters 3,821,051,904 /
+1,224,126,464 B; Fine 3,234,693,120 / 1,232,515,072 B. These represent
+logical WDDM pools on UMA, not separate physical memory chips. Minimum
+sampled system-available RAM for profiles 101,494,714,368 B (94.52 GiB);
+maximum process-tree private commit 3,845,206,016 B (3.58 GiB).
+GPU commitment and CPU process memory cannot simply be added on UMA.
+These are **sampled observed peaks, lower bounds**; very short peaks or
+driver-managed buffers may not be captured. Neither 13-scene global
+WDDM peak nor mobile real-device peak has been established. The separate
+memory profile timings are excluded from the performance table.
+
+Read the [full summary](vulkan/benchmarks/uma_full_26_12_1.json),
+[260 raw timing rows](vulkan/benchmarks/uma_full_26_12_1_raw.json),
+[per-case driver provenance](vulkan/benchmarks/uma_driver_provenance_26_12_1.json),
+and [strict comparison + sampled memory diagnostics](vulkan/benchmarks/uma_driver_comparison_26_12_1.json).
+Diagnostic raw process IDs and adapter identifiers are not published.
+
+**Recommended validated configuration:** default batch sizes and the
+opt-in conservative memory-aware decode/SIFT overlap; do not increase
+allocation to the entire available shared memory. Keep actual OS,
+commit, Vulkan budget and per-allocation guards. Larger pilot batches
+and caches did not consistently improve speed and are not recommended.
+The validated path is HIP SIFT + Vulkan cooperative matching and HIP/
+existing remaining pose stages, not a claim of fully-Vulkan BA/training.
+
+Reproduce with the runner documented above, use TagPrefix
+uma_d26121_ with Suite full and Variants baseline,overlap, and
+run_uma_memory_profile.ps1 in separate exclusive Room runs. The latter
+is not suitable for timing comparisons. All datasets remain local;
+no input images, weights, compiled binaries or private path logs are
+distributed.
