@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.24)
+project(FlashSfMMemoryProbe LANGUAGES CXX)
+find_package(Vulkan REQUIRED)
+add_library(flashsfm_memory_probe SHARED memory_probe.cpp)
+target_compile_features(flashsfm_memory_probe PRIVATE cxx_std_17)
+target_link_libraries(flashsfm_memory_probe PRIVATE Vulkan::Vulkan)
