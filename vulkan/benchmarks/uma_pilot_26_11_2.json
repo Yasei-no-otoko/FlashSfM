@@ -1,0 +1,745 @@
+{
+  "scenes": {
+    "baseline": {
+      "fastest": {
+        "room": {
+          "seconds_median": 2.1466418999999632,
+          "seconds_mean": 2.171751119999999,
+          "seconds_min": 2.1103282000000263,
+          "seconds_max": 2.2708456999999953,
+          "auc1": 87.73923155134761,
+          "auc3": 95.89571336480921,
+          "auc5": 97.53648274189855,
+          "registered_min": 311,
+          "registered_mean": 311,
+          "photos": 311,
+          "decode_median": 0.415286100000003,
+          "sfm_median": 1.7172649999999976,
+          "decode_boundary": "all_decoded_before_pipeline",
+          "stages_median": {
+            "ba0": 0.11305900000002111,
+            "ba1": 0.11349010000003545,
+            "ba2": 0.16799630000002708,
+            "focal": 0.03177370000003066,
+            "gp": 5.180000005111651e-05,
+            "lud": 0.13799439999991137,
+            "match": 0.3233281000000261,
+            "rotavg": 0.14103579999994054,
+            "sift": 0.4158744999999726,
+            "tracks": 0.009249700000054872,
+            "twoview": 0.00016360000006443443,
+            "vote": 0.259112899999991
+          },
+          "chosen": {},
+          "pytorch_peak_allocated_bytes": 1137568256,
+          "pytorch_peak_reserved_bytes": 2264924160,
+          "os_available_min_sampled_bytes": 102370693120,
+          "hip_free_min_sampled_bytes": 102195572736,
+          "speedup_vs_baseline": 1.0,
+          "auc1_delta": 0.0,
+          "auc5_delta": 0.0,
+          "reg_delta": 0,
+          "quality_gate": true
+        }
+      },
+      "fine": {
+        "room": {
+          "seconds_median": 2.772202200000038,
+          "seconds_mean": 2.787404359999937,
+          "seconds_min": 2.74069929999996,
+          "seconds_max": 2.8448441999998977,
+          "auc1": 91.08924556605524,
+          "auc3": 97.00657745805184,
+          "auc5": 98.20304925230694,
+          "registered_min": 311,
+          "registered_mean": 311,
+          "photos": 311,
+          "decode_median": 0.40028979999988223,
+          "sfm_median": 2.36470949999989,
+          "decode_boundary": "all_decoded_before_pipeline",
+          "stages_median": {
+            "ba0": 0.19306609999989632,
+            "ba1": 0.1330852999999479,
+            "ba2": 0.19486460000007355,
+            "focal": 0.03272229999993215,
+            "gp": 3.870000000461005e-05,
+            "lud": 0.12210209999989274,
+            "match": 0.881077699999878,
+            "rotavg": 0.12344880000000558,
+            "sift": 0.4202195999998821,
+            "tracks": 0.00869420000003629,
+            "twoview": 0.00015859999984968454,
+            "vote": 0.24824459999990722
+          },
+          "chosen": {},
+          "pytorch_peak_allocated_bytes": 1358914048,
+          "pytorch_peak_reserved_bytes": 1612709888,
+          "os_available_min_sampled_bytes": 102314094592,
+          "hip_free_min_sampled_bytes": 102772289536,
+          "speedup_vs_baseline": 1.0,
+          "auc1_delta": 0.0,
+          "auc5_delta": 0.0,
+          "reg_delta": 0,
+          "quality_gate": true
+        }
+      }
+    },
+    "sift32": {
+      "fastest": {
+        "room": {
+          "seconds_median": 2.130387100000007,
+          "seconds_mean": 2.130095359999996,
+          "seconds_min": 2.1084773999999697,
+          "seconds_max": 2.161805299999969,
+          "auc1": 87.74948564595668,
+          "auc3": 95.89914670187352,
+          "auc5": 97.53854318316219,
+          "registered_min": 311,
+          "registered_mean": 311,
+          "photos": 311,
+          "decode_median": 0.3997611000000916,
+          "sfm_median": 1.714562199999932,
+          "decode_boundary": "all_decoded_before_pipeline",
+          "stages_median": {
+            "ba0": 0.11312309999993886,
+            "ba1": 0.11416910000002645,
+            "ba2": 0.1679401000000098,
+            "focal": 0.03160390000005009,
+            "gp": 4.760000001624576e-05,
+            "lud": 0.1360923999999386,
+            "match": 0.32785019999994347,
+            "rotavg": 0.1323618000000124,
+            "sift": 0.40795040000000427,
+            "tracks": 0.010086900000032983,
+            "twoview": 0.00017040000000179134,
+            "vote": 0.2652726999999686
+          },
+          "chosen": {
+            "sift": [
+              32
+            ],
+            "vote": [
+              1024
+            ],
+            "match": [
+              512
+            ]
+          },
+          "pytorch_peak_allocated_bytes": 1243207680,
+          "pytorch_peak_reserved_bytes": 2348810240,
+          "os_available_min_sampled_bytes": 102326697984,
+          "hip_free_min_sampled_bytes": 101272170496,
+          "speedup_vs_baseline": 1.0076299748529063,
+          "auc1_delta": 0.01025409460906701,
+          "auc5_delta": 0.002060441263637358,
+          "reg_delta": 0,
+          "quality_gate": true
+        }
+      },
+      "fine": {
+        "room": {
+          "seconds_median": 2.7819696999999906,
+          "seconds_mean": 2.8006308999999874,
+          "seconds_min": 2.74787409999999,
+          "seconds_max": 2.9198811999999634,
+          "auc1": 91.07913846501361,
+          "auc3": 97.00324656535602,
+          "auc5": 98.20105101867976,
+          "registered_min": 311,
+          "registered_mean": 311,
+          "photos": 311,
+          "decode_median": 0.41784869999992225,
+          "sfm_median": 2.3673347000001286,
+          "decode_boundary": "all_decoded_before_pipeline",
+          "stages_median": {
+            "ba0": 0.18496000000004642,
+            "ba1": 0.1329845000000205,
+            "ba2": 0.19648310000002311,
+            "focal": 0.03267080000000533,
+            "gp": 4.6999999995023245e-05,
+            "lud": 0.1263901000002079,
+            "match": 0.8880879000000732,
+            "rotavg": 0.1235461999999643,
+            "sift": 0.4178425000000061,
+            "tracks": 0.009757999999919775,
+            "twoview": 0.00015980000011950324,
+            "vote": 0.24380199999995966
+          },
+          "chosen": {
+            "sift": [
+              32
+            ],
+            "vote": [
+              1024
+            ],
+            "match": [
+              512
+            ]
+          },
+          "pytorch_peak_allocated_bytes": 1359656960,
+          "pytorch_peak_reserved_bytes": 1696595968,
+          "os_available_min_sampled_bytes": 102865793024,
+          "hip_free_min_sampled_bytes": 101848887296,
+          "speedup_vs_baseline": 0.9964889984244067,
+          "auc1_delta": -0.010107101041626265,
+          "auc5_delta": -0.00199823362717666,
+          "reg_delta": 0,
+          "quality_gate": true
+        }
+      }
+    },
+    "sift64": {
+      "fastest": {
+        "room": {
+          "seconds_median": 2.3284896000000117,
+          "seconds_mean": 2.415546100000006,
+          "seconds_min": 2.1157982999999376,
+          "seconds_max": 2.9419425999999476,
+          "auc1": 87.74326132965513,
+          "auc3": 95.89706078992545,
+          "auc5": 97.53729121930081,
+          "registered_min": 311,
+          "registered_mean": 311,
+          "photos": 311,
+          "decode_median": 0.4259801000000607,
+          "sfm_median": 1.903853300000037,
+          "decode_boundary": "all_decoded_before_pipeline",
+          "stages_median": {
+            "ba0": 0.11346280000009301,
+            "ba1": 0.11426419999997961,
+            "ba2": 0.17131819999997333,
+            "focal": 0.03183920000003582,
+            "gp": 5.569999996168917e-05,
+            "lud": 0.13828060000003006,
+            "match": 0.32563519999996515,
+            "rotavg": 0.14009540000006382,
+            "sift": 0.5259565000000066,
+            "tracks": 0.009528899999963869,
+            "twoview": 0.00019379999991997465,
+            "vote": 0.2589668000000529
+          },
+          "chosen": {
+            "sift": [
+              64
+            ],
+            "vote": [
+              1024
+            ],
+            "match": [
+              512
+            ]
+          },
+          "pytorch_peak_allocated_bytes": 1447138816,
+          "pytorch_peak_reserved_bytes": 2522873856,
+          "os_available_min_sampled_bytes": 101441359872,
+          "hip_free_min_sampled_bytes": 99423268864,
+          "speedup_vs_baseline": 0.9219031512959956,
+          "auc1_delta": 0.004029778307511833,
+          "auc5_delta": 0.0008084774022592001,
+          "reg_delta": 0,
+          "quality_gate": true
+        }
+      },
+      "fine": {
+        "room": {
+          "seconds_median": 2.788505299999997,
+          "seconds_mean": 2.898986300000024,
+          "seconds_min": 2.7423140000000785,
+          "seconds_max": 3.1616579000001366,
+          "auc1": 91.08221088413727,
+          "auc3": 97.0042740911088,
+          "auc5": 98.2016676390962,
+          "registered_min": 311,
+          "registered_mean": 311,
+          "photos": 311,
+          "decode_median": 0.4180731999999807,
+          "sfm_median": 2.370435499999985,
+          "decode_boundary": "all_decoded_before_pipeline",
+          "stages_median": {
+            "ba0": 0.1836432000000059,
+            "ba1": 0.13488829999982954,
+            "ba2": 0.19629759999997987,
+            "focal": 0.0324123000000327,
+            "gp": 3.4700000014709076e-05,
+            "lud": 0.12526260000004186,
+            "match": 0.8883832999999868,
+            "rotavg": 0.12343529999998282,
+            "sift": 0.41403220000006513,
+            "tracks": 0.007808399999930771,
+            "twoview": 0.00016150000010384247,
+            "vote": 0.2509622000000036
+          },
+          "chosen": {
+            "sift": [
+              64
+            ],
+            "vote": [
+              1024
+            ],
+            "match": [
+              512
+            ]
+          },
+          "pytorch_peak_allocated_bytes": 1450534400,
+          "pytorch_peak_reserved_bytes": 2524971008,
+          "os_available_min_sampled_bytes": 102142472192,
+          "hip_free_min_sampled_bytes": 99347771392,
+          "speedup_vs_baseline": 0.9941534627888428,
+          "auc1_delta": -0.007034681917971852,
+          "auc5_delta": -0.0013816132107393742,
+          "reg_delta": 0,
+          "quality_gate": true
+        }
+      }
+    },
+    "batch": {
+      "fastest": {
+        "room": {
+          "seconds_median": 2.1449380999999903,
+          "seconds_mean": 2.145228919999954,
+          "seconds_min": 2.107834700000012,
+          "seconds_max": 2.206354899999951,
+          "auc1": 87.7428190437816,
+          "auc3": 95.89690440247561,
+          "auc5": 97.53719726676397,
+          "registered_min": 311,
+          "registered_mean": 311,
+          "photos": 311,
+          "decode_median": 0.40959350000002814,
+          "sfm_median": 1.718196300000045,
+          "decode_boundary": "all_decoded_before_pipeline",
+          "stages_median": {
+            "ba0": 0.11468410000009044,
+            "ba1": 0.11437530000011975,
+            "ba2": 0.1679457000000184,
+            "focal": 0.031668599999989056,
+            "gp": 5.790000000160944e-05,
+            "lud": 0.1426137999999355,
+            "match": 0.3234068000001571,
+            "rotavg": 0.14392470000007052,
+            "sift": 0.42032829999993737,
+            "tracks": 0.008880299999873387,
+            "twoview": 0.00019459999998616695,
+            "vote": 0.24500990000001366
+          },
+          "chosen": {
+            "sift": [
+              16
+            ],
+            "vote": [
+              8192
+            ],
+            "match": [
+              2048
+            ]
+          },
+          "pytorch_peak_allocated_bytes": 1137568256,
+          "pytorch_peak_reserved_bytes": 2264924160,
+          "os_available_min_sampled_bytes": 102179696640,
+          "hip_free_min_sampled_bytes": 102170152960,
+          "speedup_vs_baseline": 1.0007943352770754,
+          "auc1_delta": 0.003587492433979378,
+          "auc5_delta": 0.0007145248654154557,
+          "reg_delta": 0,
+          "quality_gate": true
+        }
+      },
+      "fine": {
+        "room": {
+          "seconds_median": 2.8012542999999823,
+          "seconds_mean": 2.8402314599999956,
+          "seconds_min": 2.787317499999972,
+          "seconds_max": 2.977454600000101,
+          "auc1": 91.0650721041867,
+          "auc3": 96.9985426643421,
+          "auc5": 98.19822916611204,
+          "registered_min": 311,
+          "registered_mean": 311,
+          "photos": 311,
+          "decode_median": 0.41119109999999637,
+          "sfm_median": 2.399938499999962,
+          "decode_boundary": "all_decoded_before_pipeline",
+          "stages_median": {
+            "ba0": 0.18801120000011906,
+            "ba1": 0.1346353999999792,
+            "ba2": 0.1963720999999623,
+            "focal": 0.03260990000012498,
+            "gp": 4.459999991013319e-05,
+            "lud": 0.1374746999999843,
+            "match": 0.8950284000000011,
+            "rotavg": 0.13729829999988397,
+            "sift": 0.4180023000001256,
+            "tracks": 0.009695300000203133,
+            "twoview": 0.0001809000000321248,
+            "vote": 0.2448283999999603
+          },
+          "chosen": {
+            "sift": [
+              16
+            ],
+            "vote": [
+              8192
+            ],
+            "match": [
+              1024
+            ]
+          },
+          "pytorch_peak_allocated_bytes": 1359586304,
+          "pytorch_peak_reserved_bytes": 1614807040,
+          "os_available_min_sampled_bytes": 102807298048,
+          "hip_free_min_sampled_bytes": 102755258368,
+          "speedup_vs_baseline": 0.9896288958842671,
+          "auc1_delta": -0.024173461868542745,
+          "auc5_delta": -0.004820086194897044,
+          "reg_delta": 0,
+          "quality_gate": true
+        }
+      }
+    },
+    "cache": {
+      "fastest": {
+        "room": {
+          "seconds_median": 2.157630799999879,
+          "seconds_mean": 2.175511259999985,
+          "seconds_min": 2.1410622999999305,
+          "seconds_max": 2.258221100000128,
+          "auc1": 87.74100483492447,
+          "auc3": 95.89630369319181,
+          "auc5": 97.53683702774244,
+          "registered_min": 311,
+          "registered_mean": 311,
+          "photos": 311,
+          "decode_median": 0.41843539999990753,
+          "sfm_median": 1.7391953999999714,
+          "decode_boundary": "all_decoded_before_pipeline",
+          "stages_median": {
+            "ba0": 0.11464780000005703,
+            "ba1": 0.11512649999986024,
+            "ba2": 0.17262559999994664,
+            "focal": 0.03165149999995265,
+            "gp": 5.719999990105862e-05,
+            "lud": 0.13928200000009383,
+            "match": 0.3069424000000254,
+            "rotavg": 0.14276059999997415,
+            "sift": 0.41952409999998963,
+            "tracks": 0.009306799999876603,
+            "twoview": 0.00015520000010837975,
+            "vote": 0.28027249999991
+          },
+          "chosen": {
+            "sift": [
+              16
+            ],
+            "vote": [
+              1024
+            ],
+            "match": [
+              512
+            ]
+          },
+          "pytorch_peak_allocated_bytes": 1137568256,
+          "pytorch_peak_reserved_bytes": 2264924160,
+          "os_available_min_sampled_bytes": 102349524992,
+          "hip_free_min_sampled_bytes": 102195572736,
+          "speedup_vs_baseline": 0.9949069599859641,
+          "auc1_delta": 0.0017732835768526911,
+          "auc5_delta": 0.00035428584388341733,
+          "reg_delta": 0,
+          "quality_gate": true
+        }
+      },
+      "fine": {
+        "room": {
+          "seconds_median": 2.8400020000001405,
+          "seconds_mean": 2.856090219999987,
+          "seconds_min": 2.8026658999999654,
+          "seconds_max": 2.9238748999998734,
+          "auc1": 91.07779005864832,
+          "auc3": 97.00279762610359,
+          "auc5": 98.20078174387886,
+          "registered_min": 311,
+          "registered_mean": 311,
+          "photos": 311,
+          "decode_median": 0.4216645999999855,
+          "sfm_median": 2.4037054999998873,
+          "decode_boundary": "all_decoded_before_pipeline",
+          "stages_median": {
+            "ba0": 0.18865580000010596,
+            "ba1": 0.1357488999999532,
+            "ba2": 0.1977665000001707,
+            "focal": 0.03214660000003278,
+            "gp": 5.390000001170847e-05,
+            "lud": 0.13599760000010974,
+            "match": 0.8338155999999799,
+            "rotavg": 0.13968479999994088,
+            "sift": 0.4210699000000204,
+            "tracks": 0.009471899999880407,
+            "twoview": 0.00014929999997548293,
+            "vote": 0.3033376999999291
+          },
+          "chosen": {
+            "sift": [
+              16
+            ],
+            "vote": [
+              1024
+            ],
+            "match": [
+              512
+            ]
+          },
+          "pytorch_peak_allocated_bytes": 1359161344,
+          "pytorch_peak_reserved_bytes": 1614807040,
+          "os_available_min_sampled_bytes": 102632587264,
+          "hip_free_min_sampled_bytes": 102772289536,
+          "speedup_vs_baseline": 0.9761268477979596,
+          "auc1_delta": -0.011455507406921583,
+          "auc5_delta": -0.002267508428076326,
+          "reg_delta": 0,
+          "quality_gate": true
+        }
+      }
+    },
+    "overlap": {
+      "fastest": {
+        "room": {
+          "seconds_median": 1.9416752999998153,
+          "seconds_mean": 1.955809199999976,
+          "seconds_min": 1.850719700000127,
+          "seconds_max": 2.1245284000001448,
+          "auc1": 87.73828756793773,
+          "auc3": 95.89539946752333,
+          "auc5": 97.53629436848784,
+          "registered_min": 311,
+          "registered_mean": 311,
+          "photos": 311,
+          "decode_median": 0.03725570000005973,
+          "sfm_median": 1.9020993999999973,
+          "decode_boundary": "headers_before_pipeline; remaining decode included in sfm",
+          "stages_median": {
+            "ba0": 0.1117964000000029,
+            "ba1": 0.11315480000007483,
+            "ba2": 0.16671470000005684,
+            "focal": 0.03167310000003454,
+            "gp": 3.649999985100294e-05,
+            "lud": 0.12670580000008158,
+            "match": 0.32257300000014766,
+            "rotavg": 0.12663679999991473,
+            "sift": 0.6206931000001532,
+            "tracks": 0.008407400000123744,
+            "twoview": 0.00015430000007654598,
+            "vote": 0.25400679999984277
+          },
+          "chosen": {
+            "sift": [
+              16
+            ],
+            "vote": [
+              1024
+            ],
+            "match": [
+              512
+            ]
+          },
+          "pytorch_peak_allocated_bytes": 1137568256,
+          "pytorch_peak_reserved_bytes": 2264924160,
+          "os_available_min_sampled_bytes": 102318895104,
+          "hip_free_min_sampled_bytes": 102195572736,
+          "speedup_vs_baseline": 1.1055617280603856,
+          "auc1_delta": -0.000943983409882776,
+          "auc5_delta": -0.00018837341070820912,
+          "reg_delta": 0,
+          "quality_gate": true
+        }
+      },
+      "fine": {
+        "room": {
+          "seconds_median": 2.6486565000000155,
+          "seconds_mean": 2.6427125799999884,
+          "seconds_min": 2.603236899999956,
+          "seconds_max": 2.6742083999999977,
+          "auc1": 91.09863573744975,
+          "auc3": 97.00970645561118,
+          "auc5": 98.20492770544323,
+          "registered_min": 311,
+          "registered_mean": 311,
+          "photos": 311,
+          "decode_median": 0.037202100000058635,
+          "sfm_median": 2.5855947000000015,
+          "decode_boundary": "headers_before_pipeline; remaining decode included in sfm",
+          "stages_median": {
+            "ba0": 0.198120900000049,
+            "ba1": 0.13727349999999205,
+            "ba2": 0.2020529000001261,
+            "focal": 0.03361780000000181,
+            "gp": 4.68000000637403e-05,
+            "lud": 0.13866749999988315,
+            "match": 0.8980483000000277,
+            "rotavg": 0.13509099999987484,
+            "sift": 0.5508308000000852,
+            "tracks": 0.008812199999965742,
+            "twoview": 0.00019079999992754892,
+            "vote": 0.2561066999999184
+          },
+          "chosen": {
+            "sift": [
+              16
+            ],
+            "vote": [
+              1024
+            ],
+            "match": [
+              512
+            ]
+          },
+          "pytorch_peak_allocated_bytes": 1359455232,
+          "pytorch_peak_reserved_bytes": 1614807040,
+          "os_available_min_sampled_bytes": 101431504896,
+          "hip_free_min_sampled_bytes": 102772289536,
+          "speedup_vs_baseline": 1.0466446668339295,
+          "auc1_delta": 0.009390171394514368,
+          "auc5_delta": 0.0018784531362854295,
+          "reg_delta": 0,
+          "quality_gate": true
+        }
+      }
+    },
+    "combined": {
+      "fastest": {
+        "room": {
+          "seconds_median": 1.9266278000000057,
+          "seconds_mean": 2.0039416399999936,
+          "seconds_min": 1.8749470000000201,
+          "seconds_max": 2.2447884000000613,
+          "auc1": 87.74570763875262,
+          "auc3": 95.89787876059927,
+          "auc5": 97.53778190152833,
+          "registered_min": 311,
+          "registered_mean": 311,
+          "photos": 311,
+          "decode_median": 0.04289129999983743,
+          "sfm_median": 1.8837365000001682,
+          "decode_boundary": "headers_before_pipeline; remaining decode included in sfm",
+          "stages_median": {
+            "ba0": 0.11071179999999003,
+            "ba1": 0.1126644999999371,
+            "ba2": 0.1671708999999737,
+            "focal": 0.031484999999975116,
+            "gp": 3.980000019510044e-05,
+            "lud": 0.1227120000000923,
+            "match": 0.2881945999999971,
+            "rotavg": 0.1252750000001015,
+            "sift": 0.6247969000000921,
+            "tracks": 0.008636699999897246,
+            "twoview": 0.00014480000004368776,
+            "vote": 0.2513553999999658
+          },
+          "chosen": {
+            "sift": [
+              64
+            ],
+            "vote": [
+              8192
+            ],
+            "match": [
+              2048
+            ]
+          },
+          "pytorch_peak_allocated_bytes": 1447138816,
+          "pytorch_peak_reserved_bytes": 2520776704,
+          "os_available_min_sampled_bytes": 101511626752,
+          "hip_free_min_sampled_bytes": 99397849088,
+          "speedup_vs_baseline": 1.1141964732367906,
+          "auc1_delta": 0.00647608740500516,
+          "auc5_delta": 0.0012991596297808883,
+          "reg_delta": 0,
+          "quality_gate": true
+        }
+      },
+      "fine": {
+        "room": {
+          "seconds_median": 2.8490675000000465,
+          "seconds_mean": 2.7884691000000656,
+          "seconds_min": 2.566822000000002,
+          "seconds_max": 3.0223187000001417,
+          "auc1": 91.0810451682793,
+          "auc3": 97.00388732646653,
+          "auc5": 98.20143582779147,
+          "registered_min": 311,
+          "registered_mean": 311,
+          "photos": 311,
+          "decode_median": 0.03208300000005693,
+          "sfm_median": 2.8081734000002143,
+          "decode_boundary": "headers_before_pipeline; remaining decode included in sfm",
+          "stages_median": {
+            "ba0": 0.19250140000008287,
+            "ba1": 0.13558290000014495,
+            "ba2": 0.20103849999986778,
+            "focal": 0.03350119999981871,
+            "gp": 5.239999995865219e-05,
+            "lud": 0.14371879999998782,
+            "match": 0.8263400999999249,
+            "rotavg": 0.13566149999996924,
+            "sift": 0.6342005999999856,
+            "tracks": 0.009300800000119125,
+            "twoview": 0.0002466999999342079,
+            "vote": 0.29717490000007274
+          },
+          "chosen": {
+            "sift": [
+              64
+            ],
+            "vote": [
+              8192
+            ],
+            "match": [
+              1024
+            ]
+          },
+          "pytorch_peak_allocated_bytes": 1450534400,
+          "pytorch_peak_reserved_bytes": 2524971008,
+          "os_available_min_sampled_bytes": 101596106752,
+          "hip_free_min_sampled_bytes": 99330740224,
+          "speedup_vs_baseline": 0.9730208919234075,
+          "auc1_delta": -0.008200397775937063,
+          "auc5_delta": -0.0016134245154688642,
+          "reg_delta": 0,
+          "quality_gate": true
+        }
+      }
+    }
+  },
+  "aggregate": {
+    "baseline": {
+      "fastest": {},
+      "fine": {}
+    },
+    "sift32": {
+      "fastest": {},
+      "fine": {}
+    },
+    "sift64": {
+      "fastest": {},
+      "fine": {}
+    },
+    "batch": {
+      "fastest": {},
+      "fine": {}
+    },
+    "cache": {
+      "fastest": {},
+      "fine": {}
+    },
+    "overlap": {
+      "fastest": {},
+      "fine": {}
+    },
+    "combined": {
+      "fastest": {},
+      "fine": {}
+    }
+  },
+  "driver": "26.11.2 (32.0.32029.2010)",
+  "memory_scope": "PyTorch allocation and reservation peaks only; OS and HIP free and Vulkan heap budgets are sampled. Not total peak.",
+  "quality_gate": "Per-scene candidate relative to baseline: AUC1 >= -0.5 percentage points, AUC5 >= -0.2 points, registered min >= -1; report each scene."
+}

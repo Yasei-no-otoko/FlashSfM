@@ -82,3 +82,42 @@ kernel experiment. For long tracks the Z matrix grows by
 Changing the cap increases GEMM work and changes FP32 accumulation order,
 so it needs actual long-track counts, a fixed-input parity/accuracy gate,
 and timing; it is deliberately not modified here.
+
+## Measured pilot: driver 26.11.2 (32.0.32029.2010)
+
+After the ACE Music service had been stopped and Windows restarted, the
+Radeon 8060S / HIP 10.4 hybrid benchmark ran without competing GPU compute.
+Physical free memory before the pilot was about 97.8 GiB, free process
+commit ~101.7 GiB. Vulkan probe reported a minimum eligible coherent heap
+budget of 35,265,916,928 B (32.84 GiB), max single allocation 2 GiB,
+and storage buffer range 4 GiB minus 1 byte. HIP's sampled free memory
+during the first baseline trials was ~95–96 GiB. These measurements are
+different views of the UMA resources, not additive pools.
+
+Room (311 official images, 1557×1038), 1 warmup + 5 measured trials each,
+14 cases / 70 measured runs. Times from photo files to poses, not training:
+
+| Variant | Fastest median (s) | Fine median (s) |
+|---|---:|---:|
+| Baseline B16 / vote1024 / match512 | 2.1466 | 2.7722 |
+| SIFT B32 | 2.1304 | 2.7820 |
+| SIFT B64 | 2.3285 | 2.7885 |
+| Larger Vulkan pair dispatches | 2.1449 | 2.8013 |
+| Descriptor cache | 2.1576 | 2.8400 |
+| Decode/SIFT overlap with default batch sizes | 1.9417 | **2.6487** |
+| Combined B64 + larger dispatch + cache + overlap | **1.9266** | 2.8491 |
+
+All variants registered 311/311 in every trial. Fastest AUC1/AUC5
+87.738–87.749 / 97.536–97.539; Fine 91.065–91.099 / 98.198–98.205.
+[Summary](vulkan/benchmarks/uma_pilot_26_11_2.json) and
+[raw per-run data](vulkan/benchmarks/uma_pilot_26_11_2_raw.json).
+The prior non-reboot Room baseline was 2.5512/2.8747 s; the new baseline is
+15.9%/3.6% shorter, but changes in background workload and reboot make
+isolating ACE Music's causal impact impossible.
+
+The larger batch/caches alone are not consistently faster despite abundant
+memory. The combined candidate regresses Fine by 2.8%; overlap alone is
+a robust candidate across the two presets. Continue to gate it on four
+scenes and all 13 before claiming overall improvement. PyTorch-only peak
+allocation on baseline Fastest is ~1.06 GiB; other allocation sources are
+not included.
