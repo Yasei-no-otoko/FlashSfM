@@ -1,9 +1,10 @@
 """Verified pairs -> rotations -> tracks -> global positioning -> bundle adjustment."""
 
-import torch, numpy as np, ctypes
+import torch, numpy as np, ctypes, os
 from .lib import call, _L
 
 DEV = "cuda"
+_RA = ctypes.CDLL(os.environ["FLASHSFM_RA_LIB"]) if os.environ.get("FLASHSFM_RA_LIB") else _L
 
 
 def np_ptr(a):
@@ -77,7 +78,7 @@ def rotation_averaging(N, pairs, Rrel, w, sigma=5.0, l1=8, gm=20):
     R = np.empty((N, 3, 3), np.float32)
     reg = np.empty(N, np.uint8)
     err = np.empty(P, np.float32)
-    n = _L.fs_rotavg(
+    n = _RA.fs_rotavg(
         N, P, np_ptr(pairs), np_ptr(Rrel), np_ptr(w), np_ptr(R), np_ptr(reg), np_ptr(err), ctypes.c_float(sigma), l1, gm
     )
     return R, reg.astype(bool), err, n

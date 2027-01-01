@@ -1,0 +1,76 @@
+180001086: 62 f2 dd 48 b8 1c c2        	vfmadd231pd	(%rdx,%rax,8), %zmm4, %zmm3 # zmm3 = (zmm4 * mem) + zmm3
+18000108d: 62 f2 d5 48 b8 54 c2 01     	vfmadd231pd	0x40(%rdx,%rax,8), %zmm5, %zmm2 # zmm2 = (zmm5 * mem) + zmm2
+180001095: 62 f2 fd 40 b8 4c c2 02     	vfmadd231pd	0x80(%rdx,%rax,8), %zmm16, %zmm1 # zmm1 = (zmm16 * mem) + zmm1
+18000109d: 62 f2 f5 40 b8 44 c2 03     	vfmadd231pd	0xc0(%rdx,%rax,8), %zmm17, %zmm0 # zmm0 = (zmm17 * mem) + zmm0
+1800010de: 62 f2 f5 48 b8 04 c2        	vfmadd231pd	(%rdx,%rax,8), %zmm1, %zmm0 # zmm0 = (zmm1 * mem) + zmm0
+18000124e: c4 e2 dd b8 1c c2           	vfmadd231pd	(%rdx,%rax,8), %ymm4, %ymm3 # ymm3 = (ymm4 * mem) + ymm3
+180001254: c4 e2 d5 b8 54 c2 20        	vfmadd231pd	0x20(%rdx,%rax,8), %ymm5, %ymm2 # ymm2 = (ymm5 * mem) + ymm2
+18000125b: c4 e2 cd b8 4c c2 40        	vfmadd231pd	0x40(%rdx,%rax,8), %ymm6, %ymm1 # ymm1 = (ymm6 * mem) + ymm1
+180001262: c4 e2 c5 b8 44 c2 60        	vfmadd231pd	0x60(%rdx,%rax,8), %ymm7, %ymm0 # ymm0 = (ymm7 * mem) + ymm0
+18000129c: c4 e2 f5 b8 04 c2           	vfmadd231pd	(%rdx,%rax,8), %ymm1, %ymm0 # ymm0 = (ymm1 * mem) + ymm0
+1800013f7: 66 0f 59 e2                 	mulpd	%xmm2, %xmm4
+180001408: 66 0f 59 e3                 	mulpd	%xmm3, %xmm4
+180002d47: 66 0f 59 c0                 	mulpd	%xmm0, %xmm0
+1800035f2: 66 0f 59 c4                 	mulpd	%xmm4, %xmm0
+1800035f6: 66 41 0f 59 f1              	mulpd	%xmm9, %xmm6
+180003613: 66 41 0f 59 e0              	mulpd	%xmm8, %xmm4
+180003618: 66 41 0f 59 c7              	mulpd	%xmm15, %xmm0
+180003686: 66 0f 59 fb                 	mulpd	%xmm3, %xmm7
+18000368f: 66 44 0f 59 d5              	mulpd	%xmm5, %xmm10
+1800036ac: 66 44 0f 59 c4              	mulpd	%xmm4, %xmm8
+1800036d4: 66 44 0f 59 fe              	mulpd	%xmm6, %xmm15
+1800036d9: 66 45 0f 59 e2              	mulpd	%xmm10, %xmm12
+1800036e6: 66 44 0f 59 f6              	mulpd	%xmm6, %xmm14
+180003713: 66 44 0f 59 e7              	mulpd	%xmm7, %xmm12
+180003733: 66 0f 59 f4                 	mulpd	%xmm4, %xmm6
+18000373c: 66 45 0f 59 c5              	mulpd	%xmm13, %xmm8
+18000374b: 66 45 0f 59 d1              	mulpd	%xmm9, %xmm10
+18000376d: 66 0f 59 df                 	mulpd	%xmm7, %xmm3
+180003779: 66 44 0f 59 c5              	mulpd	%xmm5, %xmm8
+180003839: 66 45 0f 59 c1              	mulpd	%xmm9, %xmm8
+180004334: 66 0f 59 db                 	mulpd	%xmm3, %xmm3
+180004372: 66 0f 59 db                 	mulpd	%xmm3, %xmm3
+1800043b0: 66 0f 59 db                 	mulpd	%xmm3, %xmm3
+1800043f5: 66 0f 59 db                 	mulpd	%xmm3, %xmm3
+180004468: 66 0f 59 db                 	mulpd	%xmm3, %xmm3
+1800054b9: 66 44 0f 59 f9              	mulpd	%xmm1, %xmm15
+180005584: 66 0f 59 d3                 	mulpd	%xmm3, %xmm2
+180005588: 66 44 0f 59 c0              	mulpd	%xmm0, %xmm8
+18000558d: 66 0f 59 fd                 	mulpd	%xmm5, %xmm7
+180005591: 66 44 0f 59 cc              	mulpd	%xmm4, %xmm9
+1800055b3: 66 44 0f 59 e2              	mulpd	%xmm2, %xmm12
+1800055b8: 66 0f 59 f7                 	mulpd	%xmm7, %xmm6
+1800055d7: 66 44 0f 59 c1              	mulpd	%xmm1, %xmm8
+1800055dc: 66 0f 59 cb                 	mulpd	%xmm3, %xmm1
+1800055e5: 66 45 0f 59 d1              	mulpd	%xmm9, %xmm10
+1800055ea: 66 44 0f 59 c8              	mulpd	%xmm0, %xmm9
+180005610: 66 44 0f 59 d9              	mulpd	%xmm1, %xmm11
+180005615: 66 0f 59 cf                 	mulpd	%xmm7, %xmm1
+180005619: 66 41 0f 59 e8              	mulpd	%xmm8, %xmm5
+18000561e: 66 44 0f 59 c3              	mulpd	%xmm3, %xmm8
+18000564a: 66 0f 59 d3                 	mulpd	%xmm3, %xmm2
+18000564e: 66 0f 59 df                 	mulpd	%xmm7, %xmm3
+180005657: 66 41 0f 59 e1              	mulpd	%xmm9, %xmm4
+18000565c: 66 44 0f 59 c8              	mulpd	%xmm0, %xmm9
+18000566c: 66 41 0f 59 c4              	mulpd	%xmm12, %xmm0
+1800056a1: 66 44 0f 59 f5              	mulpd	%xmm5, %xmm14
+1800056b5: 66 45 0f 59 cf              	mulpd	%xmm15, %xmm9
+1800056d6: 66 0f 59 fe                 	mulpd	%xmm6, %xmm7
+1800056da: 66 41 0f 59 e3              	mulpd	%xmm11, %xmm4
+1800056e5: 66 45 0f 59 e2              	mulpd	%xmm10, %xmm12
+180005711: 66 44 0f 59 ca              	mulpd	%xmm2, %xmm9
+18000571e: 66 0f 59 f9                 	mulpd	%xmm1, %xmm7
+180005728: 66 45 0f 59 d8              	mulpd	%xmm8, %xmm11
+18000574c: 66 45 0f 59 e5              	mulpd	%xmm13, %xmm12
+18000575e: 66 44 0f 59 d6              	mulpd	%xmm6, %xmm10
+180005763: 66 44 0f 59 fb              	mulpd	%xmm3, %xmm15
+180005788: 66 44 0f 59 c1              	mulpd	%xmm1, %xmm8
+1800057d5: 66 41 0f 59 eb              	mulpd	%xmm11, %xmm5
+1800057da: 66 44 0f 59 eb              	mulpd	%xmm3, %xmm13
+180005814: 66 41 0f 59 c7              	mulpd	%xmm15, %xmm0
+180005918: 66 41 0f 59 c7              	mulpd	%xmm15, %xmm0
+18000591d: 66 44 0f 59 3d ca 47 01 00  	mulpd	0x147ca(%rip), %xmm15   # 0x18001a0f0
+18001246d: 66 0f 59 c1                 	mulpd	%xmm1, %xmm0
+180012471: 66 0f 59 e9                 	mulpd	%xmm1, %xmm5
+180012475: 66 0f 59 da                 	mulpd	%xmm2, %xmm3
+180012479: 66 0f 59 e2                 	mulpd	%xmm2, %xmm4

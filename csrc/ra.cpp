@@ -5,6 +5,61 @@
 #include <cstring>
 #include <numeric>
 #include <vector>
+#if defined(FLASHSFM_ZEN5_RA) && defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
+#include <immintrin.h>
+#include <cstdlib>
+using DotFn = double (*)(const double*, const double*, int);
+static double dot_scalar(const double* a, const double* b, int n) {
+  double s=0; for(int k=0;k<n;k++) s+=a[k]*b[k]; return s;
+}
+__attribute__((target("sse2"), noinline))
+static double dot_sse2(const double* a, const double* b, int n) {
+  __m128d x=_mm_setzero_pd(),y=x; int k=0;
+  for(;k+4<=n;k+=4){x=_mm_add_pd(x,_mm_mul_pd(_mm_loadu_pd(a+k),_mm_loadu_pd(b+k)));
+    y=_mm_add_pd(y,_mm_mul_pd(_mm_loadu_pd(a+k+2),_mm_loadu_pd(b+k+2)));}
+  double l[2];_mm_storeu_pd(l,_mm_add_pd(x,y));double s=l[0]+l[1];
+  for(;k<n;k++)s+=a[k]*b[k];return s;
+}
+__attribute__((target("avx2,fma"), noinline))
+static double dot_avx2(const double* a, const double* b, int n) {
+  __m256d x=_mm256_setzero_pd(),y=x,z=x,w=x;int k=0;
+  for(;k+16<=n;k+=16){
+    x=_mm256_fmadd_pd(_mm256_loadu_pd(a+k),_mm256_loadu_pd(b+k),x);
+    y=_mm256_fmadd_pd(_mm256_loadu_pd(a+k+4),_mm256_loadu_pd(b+k+4),y);
+    z=_mm256_fmadd_pd(_mm256_loadu_pd(a+k+8),_mm256_loadu_pd(b+k+8),z);
+    w=_mm256_fmadd_pd(_mm256_loadu_pd(a+k+12),_mm256_loadu_pd(b+k+12),w);}
+  x=_mm256_add_pd(_mm256_add_pd(x,y),_mm256_add_pd(z,w));
+  for(;k+4<=n;k+=4)x=_mm256_fmadd_pd(_mm256_loadu_pd(a+k),_mm256_loadu_pd(b+k),x);
+  double l[4];_mm256_storeu_pd(l,x);double s=(l[0]+l[1])+(l[2]+l[3]);
+  for(;k<n;k++)s+=a[k]*b[k];return s;
+}
+__attribute__((target("avx512f,fma"), noinline))
+static double dot_avx512(const double* a, const double* b, int n) {
+  __m512d x=_mm512_setzero_pd(),y=x,z=x,w=x;int k=0;
+  for(;k+32<=n;k+=32){
+    x=_mm512_fmadd_pd(_mm512_loadu_pd(a+k),_mm512_loadu_pd(b+k),x);
+    y=_mm512_fmadd_pd(_mm512_loadu_pd(a+k+8),_mm512_loadu_pd(b+k+8),y);
+    z=_mm512_fmadd_pd(_mm512_loadu_pd(a+k+16),_mm512_loadu_pd(b+k+16),z);
+    w=_mm512_fmadd_pd(_mm512_loadu_pd(a+k+24),_mm512_loadu_pd(b+k+24),w);}
+  x=_mm512_add_pd(_mm512_add_pd(x,y),_mm512_add_pd(z,w));
+  for(;k+8<=n;k+=8)x=_mm512_fmadd_pd(_mm512_loadu_pd(a+k),_mm512_loadu_pd(b+k),x);
+  double s=_mm512_reduce_add_pd(x);for(;k<n;k++)s+=a[k]*b[k];return s;
+}
+// Clang's CPU feature detection includes OS-enabled extended register state.
+static DotFn choose_dot() {
+  const char* mode=std::getenv("FLASHSFM_RA_SIMD");
+  if(mode && !std::strcmp(mode,"scalar"))return dot_scalar;
+  if(mode && !std::strcmp(mode,"sse2"))return dot_sse2;
+  if((!mode || !std::strcmp(mode,"avx512")) && __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("fma"))return dot_avx512;
+  if((!mode || !std::strcmp(mode,"avx2") || !std::strcmp(mode,"avx512")) && __builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma"))return dot_avx2;
+  return dot_sse2;
+}
+static DotFn ra_dot = choose_dot();
+extern "C" __attribute__((visibility("default"))) int fs_ra_simd_mode() {
+  return ra_dot==dot_avx512?512:ra_dot==dot_avx2?256:ra_dot==dot_sse2?128:0;
+}
+#endif
+
 typedef double D;
 static void mul(const D *a, const D *b, D *c) {
   for (int i = 0; i < 3; i++)
@@ -48,9 +103,13 @@ static bool chol(std::vector<D> &A, int n) {
     D *aj = &A[(size_t)j * n];
     for (int i = j; i < n; i++) {
       D *ai = &A[(size_t)i * n], s = ai[j];
+#if defined(FLASHSFM_ZEN5_RA) && defined(__clang__) && (defined(__x86_64__) || defined(_M_X64))
+      s -= ra_dot(ai,aj,j);
+#else
 #pragma omp simd reduction(- : s)
       for (int k = 0; k < j; k++)
         s -= ai[k] * aj[k];
+#endif
       if (i == j) {
         if (s <= 0)
           return false;
