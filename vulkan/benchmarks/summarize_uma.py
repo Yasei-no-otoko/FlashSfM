@@ -57,6 +57,13 @@ def run(directory,tag,variants,selected_scenes=SCENES):
         aggregate[variant]={}
         for setting in SETTINGS:
             d=out[variant][setting];aggregate[variant][setting]={}
+            if d:
+                found=list(d.values())
+                aggregate[variant][setting]["measured_subset"]=dict(
+                    scene_count=len(found),scenes=list(d),seconds_mean_scene_median=avg([x["seconds_median"] for x in found]),
+                    auc1=avg([x["auc1"] for x in found]),auc5=avg([x["auc5"] for x in found]),
+                    registered=sum(x["registered_min"] for x in found),photos=sum(x["photos"] for x in found),
+                    all_scene_quality_pass=all(x.get("quality_gate",False) for x in found))
             for name,scene_set in (("m360",M360),("all13",SCENES)):
                 found=[d[s] for s in scene_set if s in d]
                 if len(found)==len(scene_set):

@@ -1,0 +1,418 @@
+{
+  "timezone": "Asia/Tokyo (+09:00)",
+  "old_driver": "26.11.2 (32.0.32029.2010)",
+  "new_driver": "26.12.1 (32.0.32031.5009)",
+  "driver_provider": "Advanced Micro Devices, Inc.",
+  "signed": true,
+  "signer": "Microsoft Windows Hardware Compatibility Publisher",
+  "evidence": [
+    {
+      "time": "2027-01-01T23:57:43.059+09:00",
+      "source": "AMD CIM Install.log",
+      "event": "26.12.1 AtiSetup.exe -INSTALL starts"
+    },
+    {
+      "time": "2027-01-01T23:58:31.246+09:00",
+      "source": "AMD CIM Install.log",
+      "event": "AMD Display Driver installation starts"
+    },
+    {
+      "time": "2027-01-01T23:58:31.264+09:00",
+      "source": "Windows SetupAPI device install log",
+      "event": "DiInstallDriver U0206916.INF begins"
+    },
+    {
+      "time": "2027-01-01T23:59:28.3282141+09:00",
+      "source": "Kernel-PnP Configuration event 400",
+      "event": "oem268.inf AMD OpenGL component 32.0.32031.5009 configured"
+    },
+    {
+      "time": "2027-01-01T23:59:29.7499775+09:00",
+      "source": "Kernel-PnP Configuration event 400",
+      "event": "oem270.inf AMD Windows component 32.0.32031.5009 configured"
+    },
+    {
+      "time": "2027-01-01T23:59:37.4125198+09:00",
+      "source": "Kernel-PnP Configuration event 400",
+      "event": "physical Radeon 8060S oem266.inf 32.0.32031.5009 configured"
+    },
+    {
+      "time": "2027-01-01T23:59:37.415+09:00",
+      "source": "Windows SetupAPI device install log",
+      "event": "Restarting Devices; query-remove begins"
+    },
+    {
+      "time": "2027-01-01T23:59:39.1556858+09:00",
+      "source": "Kernel-PnP Configuration event 411",
+      "event": "new device startup problem status 0xC00000E5 during transition"
+    },
+    {
+      "time": "2027-01-01T23:59:42.105+09:00",
+      "source": "Windows SetupAPI device install log",
+      "event": "Device restart verified"
+    },
+    {
+      "time": "2027-01-01T23:59:44.0182396+09:00",
+      "source": "Kernel-PnP Configuration event 400",
+      "event": "AMDVLK oem269.inf 32.0.32031.5009 configured"
+    },
+    {
+      "time": "2027-01-01T23:59:49.413+09:00",
+      "source": "Windows SetupAPI device install log",
+      "event": "Display driver install section SUCCESS"
+    },
+    {
+      "time": "2027-01-02T00:01:07.685+09:00",
+      "source": "AMD CIM Install.log",
+      "event": "Active display driver confirmed AMD 8060S 32.0.32031.5009 oem266.inf"
+    }
+  ],
+  "installer_channel": "AMD installer executable; no corresponding AMD update event found in queried WindowsUpdateClient logs. Initiator not established.",
+  "selection": "Only cases whose process start/end both precede the first observed AMD installer activity (23:57:43.059 JST) enter the clean-old-driver comparison. This is conservative; setup and active physical driver switches occurred later. Excluded case times/statuses are retained as provenance, but no excluded timings/quality metrics are exported.",
+  "cases": [
+    {
+      "scene": "room",
+      "preset": "fastest",
+      "variant": "baseline",
+      "started": "2027-01-01T23:45:53.6794875+09:00",
+      "ended": "2027-01-01T23:46:24.9132219+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "room",
+      "preset": "fastest",
+      "variant": "sift32",
+      "started": "2027-01-01T23:46:24.9182637+09:00",
+      "ended": "2027-01-01T23:46:47.0612986+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "room",
+      "preset": "fastest",
+      "variant": "sift64",
+      "started": "2027-01-01T23:46:47.0638668+09:00",
+      "ended": "2027-01-01T23:47:11.5015070+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "room",
+      "preset": "fastest",
+      "variant": "batch",
+      "started": "2027-01-01T23:47:11.5040493+09:00",
+      "ended": "2027-01-01T23:47:33.8873157+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "room",
+      "preset": "fastest",
+      "variant": "cache",
+      "started": "2027-01-01T23:47:33.8902097+09:00",
+      "ended": "2027-01-01T23:47:57.1653553+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "room",
+      "preset": "fastest",
+      "variant": "overlap",
+      "started": "2027-01-01T23:47:57.1792945+09:00",
+      "ended": "2027-01-01T23:48:18.1888902+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "room",
+      "preset": "fastest",
+      "variant": "combined",
+      "started": "2027-01-01T23:48:18.1914372+09:00",
+      "ended": "2027-01-01T23:48:38.2350631+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "room",
+      "preset": "fine",
+      "variant": "baseline",
+      "started": "2027-01-01T23:48:38.2461905+09:00",
+      "ended": "2027-01-01T23:49:02.8128880+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "room",
+      "preset": "fine",
+      "variant": "sift32",
+      "started": "2027-01-01T23:49:02.8254602+09:00",
+      "ended": "2027-01-01T23:49:27.9049802+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "room",
+      "preset": "fine",
+      "variant": "sift64",
+      "started": "2027-01-01T23:49:27.9069727+09:00",
+      "ended": "2027-01-01T23:49:53.7713243+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "room",
+      "preset": "fine",
+      "variant": "batch",
+      "started": "2027-01-01T23:49:53.7731771+09:00",
+      "ended": "2027-01-01T23:50:19.9397914+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "room",
+      "preset": "fine",
+      "variant": "cache",
+      "started": "2027-01-01T23:50:19.9502354+09:00",
+      "ended": "2027-01-01T23:50:46.7605816+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "room",
+      "preset": "fine",
+      "variant": "overlap",
+      "started": "2027-01-01T23:50:46.7717861+09:00",
+      "ended": "2027-01-01T23:51:12.6369275+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "room",
+      "preset": "fine",
+      "variant": "combined",
+      "started": "2027-01-01T23:51:12.6396058+09:00",
+      "ended": "2027-01-01T23:51:38.8879592+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "bicycle",
+      "preset": "fastest",
+      "variant": "baseline",
+      "started": "2027-01-01T23:52:09.3048234+09:00",
+      "ended": "2027-01-01T23:52:24.4542347+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "bicycle",
+      "preset": "fastest",
+      "variant": "overlap",
+      "started": "2027-01-01T23:52:26.5390542+09:00",
+      "ended": "2027-01-01T23:52:42.7236363+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "bonsai",
+      "preset": "fastest",
+      "variant": "baseline",
+      "started": "2027-01-01T23:52:44.9209166+09:00",
+      "ended": "2027-01-01T23:53:07.1349255+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "bonsai",
+      "preset": "fastest",
+      "variant": "overlap",
+      "started": "2027-01-01T23:53:09.3259643+09:00",
+      "ended": "2027-01-01T23:53:29.4963494+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "kitchen",
+      "preset": "fastest",
+      "variant": "baseline",
+      "started": "2027-01-01T23:53:31.4040185+09:00",
+      "ended": "2027-01-01T23:53:51.4999685+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "kitchen",
+      "preset": "fastest",
+      "variant": "overlap",
+      "started": "2027-01-01T23:53:53.4011702+09:00",
+      "ended": "2027-01-01T23:54:12.9448381+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "bicycle",
+      "preset": "fine",
+      "variant": "baseline",
+      "started": "2027-01-01T23:54:14.9646292+09:00",
+      "ended": "2027-01-01T23:54:30.7697238+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "bicycle",
+      "preset": "fine",
+      "variant": "overlap",
+      "started": "2027-01-01T23:54:32.7135405+09:00",
+      "ended": "2027-01-01T23:54:48.4869915+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "bonsai",
+      "preset": "fine",
+      "variant": "baseline",
+      "started": "2027-01-01T23:54:50.4066258+09:00",
+      "ended": "2027-01-01T23:55:14.1906315+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "bonsai",
+      "preset": "fine",
+      "variant": "overlap",
+      "started": "2027-01-01T23:55:16.0827056+09:00",
+      "ended": "2027-01-01T23:55:38.4698313+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "kitchen",
+      "preset": "fine",
+      "variant": "baseline",
+      "started": "2027-01-01T23:55:40.3725724+09:00",
+      "ended": "2027-01-01T23:56:03.6364548+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "kitchen",
+      "preset": "fine",
+      "variant": "overlap",
+      "started": "2027-01-01T23:56:05.5478039+09:00",
+      "ended": "2027-01-01T23:56:27.3687133+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "flowers",
+      "preset": "fastest",
+      "variant": "baseline",
+      "started": "2027-01-01T23:56:43.3365289+09:00",
+      "ended": "2027-01-01T23:56:56.3558523+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "flowers",
+      "preset": "fastest",
+      "variant": "overlap",
+      "started": "2027-01-01T23:56:58.2937741+09:00",
+      "ended": "2027-01-01T23:57:10.6610756+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "garden",
+      "preset": "fastest",
+      "variant": "baseline",
+      "started": "2027-01-01T23:57:12.5449143+09:00",
+      "ended": "2027-01-01T23:57:26.1268428+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "garden",
+      "preset": "fastest",
+      "variant": "overlap",
+      "started": "2027-01-01T23:57:28.0419129+09:00",
+      "ended": "2027-01-01T23:57:41.8644150+09:00",
+      "exit_code": 0,
+      "classification": "clean_old_driver"
+    },
+    {
+      "scene": "stump",
+      "preset": "fastest",
+      "variant": "baseline",
+      "started": "2027-01-01T23:57:43.8627889+09:00",
+      "ended": "2027-01-01T23:57:55.1147460+09:00",
+      "exit_code": 0,
+      "classification": "exclude_installer_detection_pre_setup"
+    },
+    {
+      "scene": "stump",
+      "preset": "fastest",
+      "variant": "overlap",
+      "started": "2027-01-01T23:57:57.0460215+09:00",
+      "ended": "2027-01-01T23:58:08.7954050+09:00",
+      "exit_code": 0,
+      "classification": "exclude_installer_detection_pre_setup"
+    },
+    {
+      "scene": "treehill",
+      "preset": "fastest",
+      "variant": "baseline",
+      "started": "2027-01-01T23:58:10.8560297+09:00",
+      "ended": "2027-01-01T23:58:24.0265588+09:00",
+      "exit_code": 0,
+      "classification": "exclude_installer_detection_pre_setup"
+    },
+    {
+      "scene": "treehill",
+      "preset": "fastest",
+      "variant": "overlap",
+      "started": "2027-01-01T23:58:26.1369630+09:00",
+      "ended": "2027-01-01T23:58:38.4555178+09:00",
+      "exit_code": 0,
+      "classification": "exclude_display_setup_transition"
+    },
+    {
+      "scene": "counter",
+      "preset": "fastest",
+      "variant": "baseline",
+      "started": "2027-01-01T23:58:40.4335698+09:00",
+      "ended": "2027-01-01T23:58:57.6650898+09:00",
+      "exit_code": 0,
+      "classification": "exclude_display_setup_transition"
+    },
+    {
+      "scene": "counter",
+      "preset": "fastest",
+      "variant": "overlap",
+      "started": "2027-01-01T23:58:59.5589208+09:00",
+      "ended": "2027-01-01T23:59:16.0345509+09:00",
+      "exit_code": 0,
+      "classification": "exclude_display_setup_transition"
+    },
+    {
+      "scene": "tandt/truck",
+      "preset": "fastest",
+      "variant": "baseline",
+      "started": "2027-01-01T23:59:18.3818948+09:00",
+      "ended": "2027-01-01T23:59:34.8694747+09:00",
+      "exit_code": 0,
+      "classification": "exclude_display_setup_transition"
+    },
+    {
+      "scene": "tandt/truck",
+      "preset": "fastest",
+      "variant": "overlap",
+      "started": "2027-01-01T23:59:36.9612444+09:00",
+      "ended": "2027-01-01T23:59:41.9334569+09:00",
+      "exit_code": 1,
+      "classification": "failed_during_driver_restart"
+    }
+  ],
+  "clean_case_count": 30,
+  "clean_timed_runs": 150
+}

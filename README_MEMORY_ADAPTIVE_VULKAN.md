@@ -3,8 +3,8 @@
 This optional path is for the CUDA-free HIP + Vulkan cooperative matcher
 benchmark on Ryzen AI Max+ 395. It does **not** change SIFT/geometry feature
 counts, matching thresholds, camera model, dataset, holdout or training schedule.
-It is not a complete native Vulkan pipeline. There is currently no measured GPU
-speedup or full-run accuracy claim for this candidate.
+It is not a complete native Vulkan pipeline. Only the measured pilot is validated below; no all-scene or complete
+training speed claim is made yet.
 
 ## Guardrails
 
@@ -121,3 +121,68 @@ a robust candidate across the two presets. Continue to gate it on four
 scenes and all 13 before claiming overall improvement. PyTorch-only peak
 allocation on baseline Fastest is ~1.06 GiB; other allocation sources are
 not included.
+
+## Clean prior-driver subset and interrupted driver transition
+
+The full 13-scene suite was **interrupted by the AMD installer while it was
+running**, despite the benchmark-side exclusive-use coordination. It was
+stopped at the first HIP initialization error. We did not restart or retry
+the old driver. A read-only timestamp audit was performed on Windows
+SetupAPI, Kernel-PnP and AMD CIM installer logs, using the same JST clock as
+the benchmark runner:
+
+- ATI Setup 26.12.1 installer starts at **2027-01-01 23:57:43.059 JST**.
+- Display installation starts at 23:58:31.246 (AMD CIM); SetupAPI starts
+  at 23:58:31.264. Components are configured at 23:59:28 and 23:59:29.
+- Physical 8060S is configured with 32.0.32031.5009 at 23:59:37.4125198.
+  Device restart from 23:59:37.415 to 23:59:42.105; transient PnP 411
+  startup problem at 23:59:39.1556858.
+- The next Truck Fastest overlap process fails on the very first
+  PyTorch HIP lazy initialization ("No CUDA GPUs are available");
+  its process started at 23:59:36.9612444 and exits at 23:59:41.9334569,
+  during the physical device restart. No timing trial is recorded.
+- New Vulkan driver component configured at 23:59:44.0182396. Display
+  installation completed 23:59:49.413. CIM confirms active 8060S
+  32.0.32031.5009 at 2027-01-02 00:01:07.685. Provider AMD, signed,
+  Microsoft Windows Hardware Compatibility Publisher. The observed
+  execution was AMD installer, not a matching Windows Update event;
+  we do not assert which person or automation initiated it.
+
+The old-driver performance summary conservatively includes **only complete
+five-run cases whose process ended before the first installer activity
+at 23:57:43.059**, not just before the GPU switched. Thus Stump (both
+variants), Treehill baseline (detection stage), Treehill overlap,
+Counter (both), and Truck baseline (display setup stage) are excluded.
+Truck overlap failed and is neither an old nor a new driver benchmark.
+The earlier provisional 9-scene result is **invalid for clean-driver
+comparison** and is not presented here. We do not publish any excluded
+timing metrics. No full 9-/13-scene old-driver mean can be claimed from
+this run.
+
+Clean strict comparison (same scene subsets respectively, 5 measured runs
+after warmup, means of scene medians, all per-scene quality gates pass):
+
+| Subset | Baseline (s) | Overlap (s) | Speedup | Baseline AUC1 / AUC5 (%) | Overlap AUC1 / AUC5 (%) | Registered min sum |
+|---|---:|---:|---:|---:|---:|---:|
+| Fastest, 6 scenes | 1.538655 | 1.390721 | 1.106× | 90.1001 / 97.8657 | 90.1347 / 97.8727 | 1433 / 1434, both |
+| Fine, 4 scenes | 2.359608 | 2.217194 | 1.064× | 92.1412 / 98.4163 | 92.1227 / 98.4126 | 1076 / 1076, both |
+
+Fastest: bicycle, flowers, garden, room, kitchen, bonsai.
+Fine: bicycle, room, kitchen, bonsai. This is a **partial subset
+comparison**, not directly comparable to the original paper's 9-scene
+averages (RTX 4090 0.42/0.63 seconds). The previously released 70-run
+Room pilot completed before the installer. Including that pilot
+and subsequent gate/partial trials, 150 unique measured trials across
+30 process cases preceded the installer; 100 of those belong to the
+paired baseline-versus-overlap clean comparison.
+
+[Clean partial summary](vulkan/benchmarks/uma_clean_partial_26_11_2.json),
+[clean per-run timing and memory diagnostic data](vulkan/benchmarks/uma_clean_partial_26_11_2_raw.json),
+[case timestamps and driver transition provenance (no excluded metrics)](vulkan/benchmarks/uma_driver_transition_26_11_2.json).
+The new driver must be measured with a separate tag and only its same
+6/4 scene subset can be used for an old-vs-new direct paired comparison.
+All 13 new-driver experiments are still useful on their own. The runner
+now checks the physical driver version/status and visible AMD installer
+at case boundaries, writes per-case provenance and rejects reused result
+tags from another driver. These extra runtime guards are syntax-checked
+but not yet tested through a deliberate driver change.
