@@ -1,0 +1,601 @@
+#version 460
+// Modified Vulkan port of FlashSfM csrc/twoview.cu and mat.h (Apache-2.0).
+layout(local_size_x=128) in;
+layout(set=0,binding=0,std430) readonly buffer Kp {vec4 kp[];};
+layout(set=0,binding=1,std430) readonly buffer Foc {float foc[];};
+layout(set=0,binding=2,std430) readonly buffer Pp {vec2 pp[];};
+layout(set=0,binding=3,std430) readonly buffer Pairs {ivec2 pairs[];};
+layout(set=0,binding=4,std430) readonly buffer Match {ivec2 matches[];};
+layout(set=0,binding=5,std430) readonly buffer Nm {int nm[];};
+layout(set=0,binding=6,std430) buffer Rot {float oR[];};
+layout(set=0,binding=7,std430) buffer Trans {float ot[];};
+layout(set=0,binding=8,std430) buffer Ninl {int oninl[];};
+layout(set=0,binding=9,std430) buffer Ang {float oang[];};
+layout(set=0,binding=10,std430) buffer Score {float oscore[];};
+layout(set=0,binding=11,std430) buffer Inl {uint oinl[];};
+layout(set=0,binding=12,std430) readonly buffer Sel {int sel[];};
+layout(set=0,binding=13,std430) readonly buffer Fsv {float fsv[];};
+layout(push_constant) uniform PC {int K,M,hyps,hasInl;float thr,fscale;int hasSel,hasFsv,qbase,pad;} pc;
+struct M3 {float a[9];};
+vec3 unit(vec3 a){return inversesqrt(dot(a,a)+1e-30)*a;}
+vec3 mul(M3 m,vec3 v){return vec3(m.a[0]*v.x+m.a[1]*v.y+m.a[2]*v.z,m.a[3]*v.x+m.a[4]*v.y+m.a[5]*v.z,m.a[6]*v.x+m.a[7]*v.y+m.a[8]*v.z);}
+M3 mul(M3 p,M3 q){M3 r;for(int i=0;i<3;i++)for(int j=0;j<3;j++)r.a[i*3+j]=p.a[i*3]*q.a[j]+p.a[i*3+1]*q.a[3+j]+p.a[i*3+2]*q.a[6+j];return r;}
+M3 rodrigues(vec3 w){float z=dot(w,w),t=sqrt(z),A,B;if(t<1e-4){A=1-z/6;B=.5-z/24;}else{A=sin(t)/t;B=(1-cos(t))/z;}
+return M3(float[9](1-B*(w.y*w.y+w.z*w.z),B*w.x*w.y-A*w.z,B*w.x*w.z+A*w.y,B*w.x*w.y+A*w.z,1-B*(w.x*w.x+w.z*w.z),B*w.y*w.z-A*w.x,B*w.x*w.z-A*w.y,B*w.y*w.z+A*w.x,1-B*(w.x*w.x+w.y*w.y)));}
+M3 orthonormal(M3 m){vec3 a=unit(vec3(m.a[0],m.a[1],m.a[2])),b=vec3(m.a[3],m.a[4],m.a[5]);b=unit(b-dot(a,b)*a);vec3 c=cross(a,b);return M3(float[9](a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z));}
+bool ldlt(inout float A[25],inout float b[5]){const int N=5;
+ for(int j=0;j<N;j++){float d=A[j*N+j];for(int k=0;k<j;k++)d-=A[j*N+k]*A[j*N+k]*A[k*N+k];if(!(d>1e-20))return false;A[j*N+j]=d;
+ for(int i=j+1;i<N;i++){float s=A[i*N+j];for(int k=0;k<j;k++)s-=A[i*N+k]*A[j*N+k]*A[k*N+k];A[i*N+j]=s/d;}}
+ for(int i=0;i<N;i++)for(int k=0;k<i;k++)b[i]-=A[i*N+k]*b[k];for(int i=0;i<N;i++)b[i]/=A[i*N+i];for(int i=N-1;i>=0;i--)for(int k=i+1;k<N;k++)b[i]-=A[k*N+i]*b[k];return true;}
+
+uint rng(inout uint s) {
+  s ^= s << 13;
+  s ^= s >> 17;
+  s ^= s << 5;
+  return s;
+}
+// monomials deg<=3 in (x,y,z), Nister's order:
+// x3 y3 x2y xy2 x2z x2 y2z y2 xyz xy | xz2 xz x yz2 yz y z3 z2 z 1
+// linear form index: 0:x 1:y 2:z 3:1 ; products of quadratics tabulated below
+const int Q2[4][4] = int[][](int[](0,1,2,3),int[](1,4,5,6),int[](2,5,7,8),int[](3,6,8,9)); // xx xy xz x yy yz y zz z 1
+const int C3[10][4] = int[][](int[](0,2,4,5),int[](2,3,8,9),int[](4,8,10,11),int[](5,9,11,12),int[](3,1,6,7),int[](8,6,13,14),int[](9,7,14,15),int[](10,13,16,17),int[](11,14,17,18),int[](12,15,18,19));
+void q_add(inout float q[10],float a[4],float b[4],float s) {
+  for (int i = 0; i < 4; i++)
+    for (int j = 0; j < 4; j++)
+      q[Q2[i][j]] += s * a[i] * b[j];
+}
+void c_add(inout float c[20],float q[10],float l[4],float s) {
+  for (int i = 0; i < 10; i++)
+    for (int j = 0; j < 4; j++)
+      c[C3[i][j]] += s * q[i] * l[j];
+}
+float poly(float p[11],int n,float x) {
+  float v = p[n];
+  for (int i = n - 1; i >= 0; i--)
+    v = v * x + p[i];
+  return v;
+}
+
+float poly(float p[5],int n,float x){float v=p[n];for(int i=n-1;i>=0;i--)v=v*x+p[i];return v;}
+// x2^T E x1 = 0. returns number of solutions (<=10), E row-major
+int five_point(vec3 x1[5],vec3 x2[5],out float Es[10][9]) {
+  float m[5][9];
+  for (int i = 0; i < 5; i++) {
+    float a[3]=float[](x2[i].x,x2[i].y,x2[i].z), b[3]=float[](x1[i].x,x1[i].y,x1[i].z);
+    for (int r = 0; r < 3; r++)
+      for (int c = 0; c < 3; c++)
+        m[i][r * 3 + c] = a[r] * b[c];
+  }
+  // null space by Gauss-Jordan with full pivoting on columns
+  int pc[9];
+  for (int i = 0; i < 9; i++)
+    pc[i] = i;
+  for (int k = 0; k < 5; k++) {
+    int br = k, bc = k;
+    float bv = 0;
+    for (int r = k; r < 5; r++)
+      for (int c = k; c < 9; c++)
+        if (abs(m[r][c]) > bv)
+          bv = abs(m[r][c]), br = r, bc = c;
+    if (bv < 1e-9f)
+      return 0;
+    if (br != k)
+      for (int c = 0; c < 9; c++) {
+        float t = m[k][c];
+        m[k][c] = m[br][c];
+        m[br][c] = t;
+      }
+    if (bc != k) {
+      for (int r = 0; r < 5; r++) {
+        float t = m[r][k];
+        m[r][k] = m[r][bc];
+        m[r][bc] = t;
+      }
+      int t = pc[k];
+      pc[k] = pc[bc];
+      pc[bc] = t;
+    }
+    float iv = 1.f / m[k][k];
+    for (int c = k; c < 9; c++)
+      m[k][c] *= iv;
+    for (int r = 0; r < 5; r++)
+      if (r != k) {
+        float f = m[r][k];
+        for (int c = k; c < 9; c++)
+          m[r][c] -= f * m[k][c];
+      }
+  }
+  float N[4][9];
+  for (int n = 0; n < 4; n++) {
+    for (int i = 0; i < 9; i++)
+      N[n][i] = 0;
+    for (int k = 0; k < 5; k++)
+      N[n][pc[k]] = -m[k][5 + n];
+    N[n][pc[5 + n]] = 1;
+  }
+  for (int n = 0; n < 4; n++) {
+    for (int p = 0; p < n; p++) {
+      float d = 0;
+      for (int i = 0; i < 9; i++)
+        d += N[n][i] * N[p][i];
+      for (int i = 0; i < 9; i++)
+        N[n][i] -= d * N[p][i];
+    }
+    float d = 0;
+    for (int i = 0; i < 9; i++)
+      d += N[n][i] * N[n][i];
+    d = 1.f / sqrt(d);
+    for (int i = 0; i < 9; i++)
+      N[n][i] *= d;
+  }
+  float e[9][4];
+  for (int i = 0; i < 9; i++)
+    for (int n = 0; n < 4; n++)
+      e[i][n] = N[n][i];
+  float A[10][20];
+  for (int i = 0; i < 10; i++)
+    for (int j = 0; j < 20; j++)
+      A[i][j] = 0;
+  { // EE^T E - 1/2 tr(EE^T) E = 0
+    float G[6][10];
+    int gi[3][3]=int[][](int[](0,1,2),int[](1,3,4),int[](2,4,5));
+    for (int r = 0; r < 3; r++)
+      for (int c = r; c < 3; c++) {
+        
+        for (int i = 0; i < 10; i++)
+          G[gi[r][c]][i] = 0;
+        for (int k = 0; k < 3; k++)
+          q_add(G[gi[r][c]], e[r * 3 + k], e[c * 3 + k], 1);
+      }
+    float tr[10];
+    for (int i = 0; i < 10; i++)
+      tr[i] = .5f * (G[0][i] + G[3][i] + G[5][i]);
+    for (int i = 0; i < 10; i++) {
+      G[0][i] -= tr[i];
+      G[3][i] -= tr[i];
+      G[5][i] -= tr[i];
+    }
+    for (int r = 0; r < 3; r++)
+      for (int c = 0; c < 3; c++)
+        for (int k = 0; k < 3; k++)
+          c_add(A[r * 3 + c], G[gi[r][k]], e[k * 3 + c], 1);
+    for (int k = 0; k < 3; k++) {
+      float q[10];
+      for (int i = 0; i < 10; i++)
+        q[i] = 0;
+      int a = (k + 1) % 3, b = (k + 2) % 3;
+      q_add(q, e[3 + a], e[6 + b], 1);
+      q_add(q, e[3 + b], e[6 + a], -1);
+      c_add(A[9], q, e[k], 1);
+    }
+  }
+  for (int k = 0; k < 10; k++) {
+    int p = k;
+    for (int r = k + 1; r < 10; r++)
+      if (abs(A[r][k]) > abs(A[p][k]))
+        p = r;
+    if (abs(A[p][k]) < 1e-12f)
+      return 0;
+    if (p != k)
+      for (int c = k; c < 20; c++) {
+        float t = A[k][c];
+        A[k][c] = A[p][c];
+        A[p][c] = t;
+      }
+    float iv = 1.f / A[k][k];
+    for (int c = k; c < 20; c++)
+      A[k][c] *= iv;
+    for (int r = (k < 4 ? k + 1 : 0); r < 10; r++)
+      if (r != k) {
+        float f = A[r][k];
+        if (f != 0)
+          for (int c = k; c < 20; c++)
+            A[r][c] -= f * A[k][c];
+      }
+  }
+  // rows 4..9 lead x2z x2 y2z y2 xyz xy ; k=row(x2z)-z*row(x2) etc. B(z)[3][{x,y,1}] ; polys ascending in z
+  float B[3][3][5];
+  for (int i = 0; i < 3; i++) {
+    float a[20]=A[4+2*i], b[20]=A[5+2*i];
+    // cols: 10 xz2 11 xz 12 x | 13 yz2 14 yz 15 y | 16 z3 17 z2 18 z 19 1
+    for (int v = 0; v < 2; v++) {
+      int o = 10 + 3 * v;
+      
+      B[i][v][0] = a[o + 2];
+      B[i][v][1] = a[o + 1] - b[o + 2];
+      B[i][v][2] = a[o] - b[o + 1];
+      B[i][v][3] = -b[o];
+      B[i][v][4] = 0;
+    }
+    
+    B[i][2][0] = a[19];
+    B[i][2][1] = a[18] - b[19];
+    B[i][2][2] = a[17] - b[18];
+    B[i][2][3] = a[16] - b[17];
+    B[i][2][4] = -b[16];
+  }
+  float P[11];
+  for (int i = 0; i < 11; i++)
+    P[i] = 0;
+  for (int k = 0; k < 3; k++) {
+    int a = (k + 1) % 3, b = (k + 2) % 3;
+    float q[7];
+    for (int i = 0; i < 7; i++)
+      q[i] = 0;
+    for (int i = 0; i < 4; i++)
+      for (int j = 0; j < 4; j++)
+        q[i + j] += B[a][0][i] * B[b][1][j] - B[b][0][i] * B[a][1][j];
+    for (int i = 0; i < 7; i++)
+      for (int j = 0; j < 5; j++)
+        P[i + j] += q[i] * B[k][2][j];
+  }
+  // real roots: sign changes on z = tan(phi) grid, then bisection/secant
+  int ns = 0;
+  int S = 48;
+  float zp = 0, fp = 0;
+  for (int i = 0; i <= S && ns < 10; i++) {
+    float ph = -1.5607963f + 3.1215926f * i / S, z = tan(ph);
+    float cs = cos(ph), sn = sin(ph), f = 0, pw = 1;
+    {
+      float c = 1;
+      float cp[11];
+      for (int k = 0; k < 11; k++) {
+        cp[k] = c;
+        c *= cs;
+      }
+      for (int k = 0; k < 11; k++) {
+        f += P[k] * pw * cp[10 - k];
+        pw *= sn;
+      }
+    }
+    if (i!=0 && ((f > 0) != (fp > 0))) {
+      float lo = zp, hi = z;
+      float flo = poly(P, 10, lo);
+      for (int it = 0; it < 18; it++) {
+        float md = .5f * (lo + hi), fm = poly(P, 10, md);
+        if ((fm > 0) == (flo > 0))
+          lo = md;
+        else
+          hi = md;
+      }
+      float r = .5f * (lo + hi);
+      float b[3][3];
+      for (int u = 0; u < 3; u++)
+        for (int v = 0; v < 3; v++)
+          b[u][v] = poly(B[u][v], 4, r);
+      vec3 r0 = vec3(b[0][0], b[0][1], b[0][2]), r1 = vec3(b[1][0], b[1][1], b[1][2]), r2 = vec3(b[2][0], b[2][1], b[2][2]);
+      vec3 c0 = cross(r0, r1), c1 = cross(r0, r2), c2 = cross(r1, r2);
+      float n0 = dot(c0, c0), n1 = dot(c1, c1), n2 = dot(c2, c2);
+      vec3 c = n0 > n1 ? (n0 > n2 ? c0 : c2) : (n1 > n2 ? c1 : c2);
+      if (abs(c.z) > 1e-12f) {
+        float x = c.x / c.z, y = c.y / c.z, nn = 0;
+        for (int k = 0; k < 9; k++) {
+          Es[ns][k] = x * e[k][0] + y * e[k][1] + r * e[k][2] + e[k][3];
+          nn += Es[ns][k] * Es[ns][k];
+        }
+        nn = sqrt(2.f / nn);
+        for (int k = 0; k < 9; k++)
+          Es[ns][k] *= nn;
+        ns++;
+      }
+    }
+    zp = z;
+    fp = f;
+  }
+  return ns;
+}
+
+float sampson2(float E[9],vec2 a,vec2 b) {
+  float l0 = E[0] * a.x + E[1] * a.y + E[2], l1 = E[3] * a.x + E[4] * a.y + E[5], l2 = E[6] * a.x + E[7] * a.y + E[8];
+  float m0 = E[0] * b.x + E[3] * b.y + E[6], m1 = E[1] * b.x + E[4] * b.y + E[7];
+  float r = b.x * l0 + b.y * l1 + l2;
+  return r * r / (l0 * l0 + l1 * l1 + m0 * m0 + m1 * m1 + 1e-20f);
+}
+void rt2E(M3 R,vec3 t,out float E[9]) {
+  for (int c = 0; c < 3; c++) {
+    vec3 r = cross(t,vec3(R.a[c], R.a[3+c], R.a[6+c]));
+    E[c] = r.x;
+    E[3 + c] = r.y;
+    E[6 + c] = r.z;
+  }
+}
+void E2rt(float E[9],out M3 R[2],out vec3 t) { // Horn's closed form
+  vec3 c[3];
+  for (int i = 0; i < 3; i++)
+    c[i] = vec3(E[i], E[3 + i], E[6 + i]);
+  vec3 k[3] = {cross(c[0], c[1]), cross(c[1], c[2]), cross(c[2], c[0])};
+  float n[3];
+  for (int i = 0; i < 3; i++)
+    n[i] = dot(k[i], k[i]);
+  int b = n[0] > n[1] ? (n[0] > n[2] ? 0 : 2) : (n[1] > n[2] ? 1 : 2);
+  float tr = 0;
+  for (int i = 0; i < 9; i++)
+    tr += E[i] * E[i];
+  t = sqrt(.5f * tr) * unit(k[b]);
+  float bb = dot(t, t);
+  // cofactor matrix of E (columns = cross products of columns)
+  vec3 cf[3] = {cross(c[1], c[2]), cross(c[2], c[0]), cross(c[0], c[1])};
+  for (int s = 0; s < 2; s++) {
+    vec3 u = (s!=0 ? -1.f : 1.f) * t;
+    M3 r;
+    for (int i = 0; i < 3; i++) {
+      vec3 v = cross(u, c[i]);
+      vec3 q = (1.f / bb) * (cf[i] - v);
+      r.a[i] = q.x;
+      r.a[3 + i] = q.y;
+      r.a[6 + i] = q.z;
+    }
+    R[s] = orthonormal(r);
+  }
+  t = unit(t);
+}
+
+#define TH 128
+#define MAXN 1024
+
+  shared vec4 pt[MAXN];
+  shared float Eb[9];
+  shared float acc[TH / 32 * 0 + 21];
+  shared int cnt4[4];
+  shared M3 sR;
+  shared vec3 st;
+  shared float work[TH];
+  shared float partial[TH*20];
+void main(){
+  int q=pc.qbase+int(gl_WorkGroupID.x),p=pc.hasSel!=0?sel[q]:q,id=int(gl_LocalInvocationID.x);
+  ivec2 pr = pairs[p];
+  int n = min(nm[p], MAXN);
+  float fq = pc.hasFsv!=0 ? pc.fscale*fsv[q] : pc.fscale, f1 = foc[pr.x] * fq, f2 = foc[pr.y] * fq;
+  float th2 = pc.thr * pc.thr * 4.f / ((f1 + f2) * (f1 + f2));
+  if (n < 16) {
+    if (id==0) {
+      oninl[q] = 0;
+      oscore[q] = 0;
+      oang[q] = 0;
+      for (int i = 0; i < 9; i++)
+        oR[q * 9 + i] = float(i % 4 == 0);
+      for (int i = 0; i < 3; i++)
+        ot[q * 3 + i] = 0;
+    }
+    if (pc.hasInl!=0)
+      for (int i = id; i < pc.M; i += TH)
+        oinl[q * pc.M + i] = 0;
+    return;
+  }
+  for (int i = id; i < n; i += TH) {
+    ivec2 m = matches[p * pc.M + i];
+    vec4 a = kp[pr.x * pc.K + m.x], b = kp[pr.y * pc.K + m.y];
+    pt[i] =
+        vec4((a.x - pp[pr.x].x) / f1, (a.y - pp[pr.x].y) / f1, (b.x - pp[pr.y].x) / f2, (b.y - pp[pr.y].y) / f2);
+  }
+  barrier();
+  uint s=(uint(p)*2654435761u)^(uint(id)*40503u+1u)*2246822519u;
+  if (s==0u)
+    s = 1;
+  for (int i = 0; i < 4; i++)
+    rng(s);
+  float best = -1;
+  float bE[9];
+  int ns = min(n, 256), step0 = n; // MSAC on a bounded random subset
+  for (int h = 0; h < pc.hyps; h++) {
+    vec3 a[5], b[5];
+    int ix[5];
+    for (int i = 0; i < 5; i++) {
+      bool ok;
+      do {
+        ix[i] = int(rng(s)%uint(n));
+        ok = true;
+        for (int j = 0; j < i; j++)
+          ok=ok && ix[j]!=ix[i];
+      } while (!ok);
+      vec4 v = pt[ix[i]];
+      a[i] = vec3(v.x, v.y, 1);
+      b[i] = vec3(v.z, v.w, 1);
+    }
+    float Es[10][9];
+    int k = five_point(a, b, Es);
+    for (int e = 0; e < k; e++) {
+      float sc = 0;
+      for (int j = 0; j < ns; j++) {
+        vec4 v = pt[ns == n ? j : int(uint(j)*uint(step0)/uint(ns))];
+        float r = sampson2(Es[e], vec2(v.x, v.y), vec2(v.z, v.w));
+        sc += max(0.f, 1.f - r / th2);
+      }
+      if (sc > best) {
+        best = sc;
+        for (int i = 0; i < 9; i++)
+          bE[i] = Es[e][i];
+      }
+    }
+  }
+  work[id] = best;
+  barrier();
+  int bt = 0;
+  float bs = -1;
+  for (int i = 0; i < TH; i++)
+    if (work[i] > bs)
+      bs = work[i], bt = i;
+  if (id == bt)
+    for (int i = 0; i < 9; i++)
+      Eb[i] = bE[i];
+  if (id < 4)
+    cnt4[id] = 0;
+  barrier();
+  if (bs <= 0) {
+    if (id==0) {
+      oninl[q] = 0;
+      oscore[q] = 0;
+      oang[q] = 0;
+      for (int i = 0; i < 9; i++)
+        oR[q * 9 + i] = float(i % 4 == 0);
+      for (int i=0;i<3;i++) ot[q*3+i]=0;
+    }
+    if (pc.hasInl!=0)
+      for (int i = id; i < pc.M; i += TH)
+        oinl[q * pc.M + i] = 0;
+    return;
+  }
+  M3 Rc[2];
+  vec3 tc;
+  E2rt(Eb, Rc, tc);
+  int lc[4]=int[](0,0,0,0);
+  for (int i = id; i < n; i += TH) {
+    vec4 v = pt[i];
+    if (sampson2(Eb, vec2(v.x, v.y), vec2(v.z, v.w)) > th2)
+      continue;
+    vec3 b = vec3(v.z, v.w, 1);
+    for (int c = 0; c < 4; c++) {
+      vec3 t = ((c & 1)!=0 ? -1.f : 1.f) * tc, a = mul(Rc[c >> 1], vec3(v.x, v.y, 1)); // z2 b = z1 a + t
+      vec3 ab = cross(a, b), at = cross(b, t);
+      float d = dot(ab, ab) + 1e-20f, z1 = dot(at, ab) / d, z2 = dot(cross(a, t), ab) / d;
+      lc[c] += int(z1>0 && z2>0);
+    }
+  }
+  for (int c = 0; c < 4; c++)
+    atomicAdd(cnt4[c], lc[c]);
+  barrier();
+  {
+    int c = 0;
+    for (int i = 1; i < 4; i++)
+      if (cnt4[i] > cnt4[c])
+        c = i;
+    if (id==0) {
+      sR = Rc[c >> 1];
+      st = ((c & 1)!=0 ? -1.f : 1.f) * tc;
+    }
+  }
+  barrier();
+  // robust GN on (R, t in S^2): 5 dof, truncated-Cauchy weights
+  for (int it = 0; it < 12; it++) {
+    M3 R = sR;
+    vec3 t = st;
+    vec3 u = abs(t.x) < .6f ? vec3(1, 0, 0) : vec3(0, 1, 0);
+    u = unit(cross(t, u));
+    vec3 w = cross(t, u);
+    float E[9];
+    rt2E(R, t, E);
+    float dE[5][9];
+    for (int k = 0; k < 3; k++) {
+      vec3 g = vec3(k == 0 ? 1.f : 0, k == 1 ? 1.f : 0, k == 2 ? 1.f : 0);
+      M3 dR;
+      for (int c = 0; c < 3; c++) {
+        vec3 r = cross(g,vec3(R.a[c],R.a[3+c],R.a[6+c]));
+        dR.a[c] = r.x;
+        dR.a[3 + c] = r.y;
+        dR.a[6 + c] = r.z;
+      }
+      rt2E(dR, t, dE[k]);
+    }
+    rt2E(R, u, dE[3]);
+    rt2E(R, w, dE[4]);
+    float l[20];
+    for (int i = 0; i < 20; i++)
+      l[i] = 0;
+    float tt = th2 * (it < 6 ? 4.f : 1.f);
+    if (id < 20)
+      acc[id] = 0;
+    barrier();
+    for (int i = id; i < n; i += TH) {
+      vec4 v = pt[i];
+      float x[3]=float[](v.x,v.y,1),y[3]=float[](v.z,v.w,1);
+      float l0 = E[0] * x[0] + E[1] * x[1] + E[2], l1 = E[3] * x[0] + E[4] * x[1] + E[5],
+            m0 = E[0] * y[0] + E[3] * y[1] + E[6], m1 = E[1] * y[0] + E[4] * y[1] + E[7];
+      float invden = 1.f / sqrt(l0 * l0 + l1 * l1 + m0 * m0 + m1 * m1 + 1e-20f),
+            r = (y[0] * l0 + y[1] * l1 + E[6] * x[0] + E[7] * x[1] + E[8]) * invden;
+      float r2 = r * r;
+      if (r2 > tt * 4)
+        continue;
+      float wt = 1.f / (1 + r2 / (th2 * .25f)) / th2;
+      float J[5];
+      for (int k = 0; k < 5; k++) {
+        float d[9]=dE[k];
+        float a0 = d[0] * x[0] + d[1] * x[1] + d[2], a1 = d[3] * x[0] + d[4] * x[1] + d[5],
+              a2 = d[6] * x[0] + d[7] * x[1] + d[8], b0 = d[0] * y[0] + d[3] * y[1] + d[6],
+              b1 = d[1] * y[0] + d[4] * y[1] + d[7];
+        J[k] = (y[0] * a0 + y[1] * a1 + a2) * invden - r * invden * invden * (l0 * a0 + l1 * a1 + m0 * b0 + m1 * b1);
+      }
+      int c = 0;
+      for (int a = 0; a < 5; a++)
+        for (int b = 0; b <= a; b++)
+          l[c++] += wt * J[a] * J[b];
+      for (int a = 0; a < 5; a++)
+        l[c++] += wt * J[a] * r;
+    }
+    for(int i=0;i<20;i++) partial[i*TH+id]=l[i];
+    barrier();
+    if(id<20){float total=0;for(int j=0;j<TH;j++)total+=partial[id*TH+j];acc[id]=total;}
+    barrier();
+    if (id==0) {
+      float A[25], b[5];
+      int c = 0;
+      for (int i = 0; i < 5; i++)
+        for (int j = 0; j <= i; j++)
+          A[i * 5 + j] = A[j * 5 + i] = acc[c++];
+      for (int i = 0; i < 5; i++)
+        b[i] = -acc[c++];
+      for (int i = 0; i < 5; i++)
+        A[i * 6] = A[i * 6] * 1.0001f + 1e-6f;
+      if (ldlt(A, b)) {
+        float nn = 0;
+        for (int i = 0; i < 5; i++)
+          nn += b[i] * b[i];
+        float sc = nn > .04f ? .2f / sqrt(nn) : 1.f;
+        for (int i = 0; i < 5; i++)
+          b[i] *= sc;
+        sR = orthonormal(mul(rodrigues(vec3(b[0],b[1],b[2])), R));
+        st = unit(t + b[3] * u + b[4] * w);
+      }
+    }
+    barrier();
+  }
+  {
+    M3 R = sR;
+    vec3 t = st;
+    float E[9];
+    rt2E(R, t, E);
+    int c = 0;
+    float ang = 0, sc = 0;
+    if (id==0) {
+      cnt4[0] = 0;
+      acc[0] = 0;
+      acc[1] = 0;
+    }
+    barrier();
+    for (int i = id; i < n; i += TH) {
+      vec4 v = pt[i];
+      float r = sampson2(E, vec2(v.x, v.y), vec2(v.z, v.w));
+      bool ok = r < th2;
+      if (ok) {
+        vec3 a = unit(mul(R, vec3(v.x, v.y, 1))), b = unit(vec3(v.z,v.w,1)), ab = cross(a, b);
+        float d = dot(ab, ab) + 1e-20f;
+        float z1 = dot(cross(b, t), ab) / d, z2 = dot(cross(a, t), ab) / d;
+        float an = asin(min(1.f, sqrt(d)));
+        if ((z1 <= 0 || z2 <= 0) && an > .003f)
+          ok = false;
+        else {
+          c++;
+          ang += an;
+          sc += 1 - r / th2;
+        }
+      }
+      if (pc.hasInl!=0)
+        oinl[q * pc.M + i] = uint(ok);
+    }
+    if (pc.hasInl!=0)
+      for (int i = id; i < pc.M; i += TH)
+        if (i >= n)
+          oinl[q * pc.M + i] = 0;
+    atomicAdd(cnt4[0], c);
+    partial[id]=ang;partial[TH+id]=sc;barrier();if(id<2){float total=0;for(int j=0;j<TH;j++)total+=partial[id*TH+j];acc[id]=total;}barrier();
+    if (id==0) {
+      oninl[q] = cnt4[0];
+      oang[q] = acc[0] / max(1, cnt4[0]);
+      oscore[q] = acc[1];
+      for (int i = 0; i < 9; i++)
+        oR[q * 9 + i] = R.a[i];
+      ot[q * 3] = t.x;
+      ot[q * 3 + 1] = t.y;
+      ot[q * 3 + 2] = t.z;
+    }
+  }
+}

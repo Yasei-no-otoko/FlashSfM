@@ -16,7 +16,7 @@ struct Ctx{
  VkPhysicalDeviceProperties props{};VkPhysicalDeviceMemoryProperties mem{};
  VkDescriptorSetLayout dsl{}; VkPipelineLayout pl{};VkPipeline pipe{};VkDescriptorPool pool{};VkDescriptorSet ds{};VkCommandPool cp{};VkCommandBuffer cb{};VkFence fence{};VkQueryPool qp{};bool timing=false;
  struct Buf{VkBuffer b{};VkDeviceMemory m{};void* p{};VkDeviceSize n{};};
- Buf bufs[12]{};
+ Buf bufs[14]{};
  void freebuf(Buf &b){if(b.p)vkUnmapMemory(dev,b.m);if(b.b)vkDestroyBuffer(dev,b.b,nullptr);if(b.m)vkFreeMemory(dev,b.m,nullptr);b={};}
  void alloc(Buf& b,VkDeviceSize n,bool cached=false){
   if(b.n>=n)return;freebuf(b);b.n=n;
@@ -38,7 +38,7 @@ struct Ctx{
   uint32_t i=0;for(;i<n;i++)if(qs[i].queueFlags&VK_QUEUE_COMPUTE_BIT)break;if(i==n)throw std::runtime_error("no compute queue");
   family=i;timing=qs[i].timestampValidBits!=0;float priority=1;VkDeviceQueueCreateInfo qi{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};qi.queueFamilyIndex=family;qi.queueCount=1;qi.pQueuePriorities=&priority;
   VkPhysicalDeviceVulkan13Features f13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};VkPhysicalDeviceFeatures2 f2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};f2.pNext=&f13;vkGetPhysicalDeviceFeatures2(phy,&f2);VkPhysicalDeviceVulkan13Features enable13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};enable13.shaderIntegerDotProduct=f13.shaderIntegerDotProduct;VkDeviceCreateInfo di{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};di.pNext=&enable13;di.queueCreateInfoCount=1;di.pQueueCreateInfos=&qi;ck(vkCreateDevice(phy,&di,nullptr,&dev),"device");vkGetDeviceQueue(dev,family,0,&q);
-  VkDescriptorSetLayoutBinding bindings[12]{};for(uint32_t j=0;j<slots;j++){bindings[j].binding=j;bindings[j].descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;bindings[j].descriptorCount=1;bindings[j].stageFlags=VK_SHADER_STAGE_COMPUTE_BIT;}
+  VkDescriptorSetLayoutBinding bindings[14]{};for(uint32_t j=0;j<slots;j++){bindings[j].binding=j;bindings[j].descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;bindings[j].descriptorCount=1;bindings[j].stageFlags=VK_SHADER_STAGE_COMPUTE_BIT;}
   VkDescriptorSetLayoutCreateInfo dli{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};dli.bindingCount=slots;dli.pBindings=bindings;ck(vkCreateDescriptorSetLayout(dev,&dli,nullptr,&dsl),"dsl");
   VkPushConstantRange pr{VK_SHADER_STAGE_COMPUTE_BIT,0,pcsize};VkPipelineLayoutCreateInfo pli{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};pli.setLayoutCount=1;pli.pSetLayouts=&dsl;pli.pushConstantRangeCount=1;pli.pPushConstantRanges=&pr;ck(vkCreatePipelineLayout(dev,&pli,nullptr,&pl),"layout");
   std::ifstream f(spv,std::ios::binary|std::ios::ate);if(!f)throw std::runtime_error("cannot open SPIR-V");auto sz=f.tellg();if(sz<=0||sz%4!=0)throw std::runtime_error("bad SPIR-V");std::vector<uint32_t> code(size_t(sz)/4);f.seekg(0);f.read(reinterpret_cast<char*>(code.data()),sz);
@@ -180,3 +180,36 @@ struct TrackCtx:Ctx{
 API void* fs_vk_tracks_create(const char*spv){try{return new TrackCtx(spv);}catch(const std::exception&e){err=e.what();return nullptr;}}
 API void fs_vk_tracks_destroy(void*p){delete static_cast<TrackCtx*>(p);}
 API int fs_vk_tracks(void*p,uint32_t*L,uint32_t n,const uint32_t*pairs,const uint32_t*m,const uint32_t*inl,const uint32_t*nm,const uint32_t*use,uint32_t K,uint32_t M,uint32_t P,double*tim){try{return static_cast<TrackCtx*>(p)->tracks(L,n,pairs,m,inl,nm,use,K,M,P,tim);}catch(const std::exception&e){err=e.what();return -1;}}
+
+struct TwoViewCtx:Ctx{
+ TwoViewCtx(const char*path):Ctx(path,14,40){}
+ int solve(const float*kp,const float*foc,const float*pp,const int*pairs,const int*matches,const int*nm,int N,int K,int M,int P,int Q,float thr,int hyps,const int*sel,float fscale,const float*fsv,float*R,float*t,int*ninl,float*ang,float*score,uint32_t*inl,double*tim){
+  if(!kp||!foc||!pp||!pairs||!matches||!nm||!R||!t||!ninl||!ang||!score||!tim||N<1||K<1||M<1||P<1||Q<1||hyps<1||hyps>32||thr<=0||fscale<=0)return -2;
+  if(!sel&&Q!=P)return -2;for(int i=0;i<Q;i++)if(sel&&(sel[i]<0||sel[i]>=P))return -2;
+  for(int i=0;i<N;i++)if(!(foc[i]>0)||!std::isfinite(foc[i]))return -2;for(int i=0;i<Q;i++)if(fsv&&(!(fsv[i]>0)||!std::isfinite(fsv[i])))return -2;
+  for(int i=0;i<P;i++){if(pairs[2*i]<0||pairs[2*i]>=N||pairs[2*i+1]<0||pairs[2*i+1]>=N||nm[i]<0||nm[i]>M)return -2;for(int j=0;j<nm[i];j++){auto v=matches+(size_t(i)*M+j)*2;if(v[0]<0||v[0]>=K||v[1]<0||v[1]>=K)return -2;}}
+  auto start=std::chrono::steady_clock::now();
+  VkDeviceSize sizes[]={VkDeviceSize(N)*K*16,VkDeviceSize(N)*4,VkDeviceSize(N)*8,VkDeviceSize(P)*8,VkDeviceSize(P)*M*8,VkDeviceSize(P)*4,VkDeviceSize(Q)*36,VkDeviceSize(Q)*12,VkDeviceSize(Q)*4,VkDeviceSize(Q)*4,VkDeviceSize(Q)*4,inl?VkDeviceSize(Q)*M*4:4,sel?VkDeviceSize(Q)*4:4,fsv?VkDeviceSize(Q)*4:4};
+  for(int j=0;j<14;j++){if(sizes[j]>props.limits.maxStorageBufferRange)throw std::runtime_error("two-view storage range exceeded");alloc(bufs[j],sizes[j],j>=6&&j<=11);}
+  const void* inputs[]={kp,foc,pp,pairs,matches,nm,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,sel,fsv};
+  for(int j=0;j<14;j++){if(inputs[j])memcpy(bufs[j].p,inputs[j],size_t(sizes[j]));else if(j>=6)memset(bufs[j].p,0,size_t(sizes[j]));}
+  VkDescriptorBufferInfo bi[14]{};VkWriteDescriptorSet w[14]{};for(uint32_t j=0;j<14;j++){bi[j]={bufs[j].b,0,sizes[j]};w[j]={VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};w[j].dstSet=ds;w[j].dstBinding=j;w[j].descriptorCount=1;w[j].descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;w[j].pBufferInfo=&bi[j];}vkUpdateDescriptorSets(dev,14,w,0,nullptr);
+  struct PC{int K,M,hyps,hasInl;float thr,fscale;int hasSel,hasFsv,qbase,pad;};PC pc{K,M,hyps,inl!=nullptr,thr,fscale,sel!=nullptr,fsv!=nullptr,0,0};
+  double gpu=0;
+  // Separate bounded submissions rather than a single very long dispatch.
+  for(int base=0;base<Q;base+=256){
+   pc.qbase=base;ck(vkResetCommandBuffer(cb,0),"reset");VkCommandBufferBeginInfo binfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};binfo.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;ck(vkBeginCommandBuffer(cb,&binfo),"begin");
+   if(timing){vkCmdResetQueryPool(cb,qp,0,2);vkCmdWriteTimestamp(cb,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,qp,0);}
+   vkCmdBindPipeline(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pipe);vkCmdBindDescriptorSets(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pl,0,1,&ds,0,nullptr);vkCmdPushConstants(cb,pl,VK_SHADER_STAGE_COMPUTE_BIT,0,sizeof(pc),&pc);vkCmdDispatch(cb,uint32_t(std::min(256,Q-base)),1,1);
+   if(timing)vkCmdWriteTimestamp(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,qp,1);
+   VkMemoryBarrier mb{VK_STRUCTURE_TYPE_MEMORY_BARRIER};mb.srcAccessMask=VK_ACCESS_SHADER_WRITE_BIT;mb.dstAccessMask=VK_ACCESS_HOST_READ_BIT;vkCmdPipelineBarrier(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_HOST_BIT,0,1,&mb,0,nullptr,0,nullptr);ck(vkEndCommandBuffer(cb),"end");
+   ck(vkResetFences(dev,1,&fence),"fence reset");VkSubmitInfo sub{VK_STRUCTURE_TYPE_SUBMIT_INFO};sub.commandBufferCount=1;sub.pCommandBuffers=&cb;ck(vkQueueSubmit(q,1,&sub,fence),"submit");ck(vkWaitForFences(dev,1,&fence,VK_TRUE,UINT64_MAX),"wait");
+   if(timing){uint64_t ts[2];ck(vkGetQueryPoolResults(dev,qp,0,2,sizeof(ts),ts,8,VK_QUERY_RESULT_64_BIT|VK_QUERY_RESULT_WAIT_BIT),"timestamp read");gpu+=double(ts[1]-ts[0])*props.limits.timestampPeriod/1e6;}
+  }
+  void* outputs[]={R,t,ninl,ang,score,inl};for(int j=0;j<6;j++)if(outputs[j])memcpy(outputs[j],bufs[j+6].p,size_t(sizes[j+6]));
+  tim[0]=timing?gpu:-1;tim[1]=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();return 0;
+ }
+};
+API void* fs_vk_twoview_create(const char*spv){try{return new TwoViewCtx(spv);}catch(const std::exception&e){err=e.what();return nullptr;}}
+API void fs_vk_twoview_destroy(void*p){delete static_cast<TwoViewCtx*>(p);}
+API int fs_vk_twoview(void*p,const float*kp,const float*foc,const float*pp,const int*pairs,const int*m,const int*nm,int N,int K,int M,int P,int Q,float thr,int hyps,const int*sel,float fs,const float*fsv,float*R,float*t,int*n,float*a,float*s,uint32_t*inl,double*tim){try{return static_cast<TwoViewCtx*>(p)->solve(kp,foc,pp,pairs,m,nm,N,K,M,P,Q,thr,hyps,sel,fs,fsv,R,t,n,a,s,inl,tim);}catch(const std::exception&e){err=e.what();return -1;}}

@@ -1,0 +1,49 @@
+{
+  "scene": "bicycle",
+  "num_pairs": 128,
+  "focal": 1155.837890625,
+  "hip_ms": 1.7667999491095543,
+  "first": {
+    "vk_inliers": 8443,
+    "hip_inliers": 8435,
+    "median_inlier_ratio": 1.0,
+    "median_rotation_delta_deg": 0.0,
+    "median_translation_delta_deg": 0.0,
+    "hip_good": 89,
+    "vk_good": 89,
+    "good_agreement": 128,
+    "both_valid": 89,
+    "vulkan_ms": [
+      1.07916,
+      38.2238
+    ],
+    "finite": true
+  },
+  "second": {
+    "vk_inliers": 8443,
+    "hip_inliers": 8435,
+    "median_inlier_ratio": 1.0,
+    "median_rotation_delta_deg": 0.0,
+    "median_translation_delta_deg": 0.0,
+    "hip_good": 89,
+    "vk_good": 89,
+    "good_agreement": 128,
+    "both_valid": 89,
+    "vulkan_ms": [
+      1.08428,
+      2.3969
+    ],
+    "finite": true
+  },
+  "selected_score_only": [
+    446.71075439453125,
+    288.59356689453125,
+    296.8724670410156,
+    134.2178192138672,
+    63.71983337402344,
+    56.04084777832031,
+    10.686958312988281,
+    0.0
+  ],
+  "selected_count": 8
+}

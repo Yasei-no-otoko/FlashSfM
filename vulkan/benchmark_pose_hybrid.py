@@ -9,28 +9,29 @@ import torch
 from flashsfm.io import Images
 from flashsfm import pipeline
 from flashsfm import frontend
-ORIGINAL=(frontend.extract,frontend.vote,frontend.match)
-from vulkan import hybrid
+ORIGINAL=(frontend.extract,frontend.vote,frontend.match,frontend.two_view)
+from vulkan import hybrid,twoview_bridge
 import importlib.util
 spec=importlib.util.spec_from_file_location("flashsfm_paper_data",ROOT/"benchmarks"/"sfm"/"data.py");pdata=importlib.util.module_from_spec(spec);spec.loader.exec_module(pdata)
 def run(scene,setting,mode,rep):
-    for f,v in zip(('extract','vote','match'),ORIGINAL):setattr(frontend,f,v)
-    if mode=='hybrid':hybrid.install()
+    for f,v in zip(('extract','vote','match','two_view'),ORIGINAL):setattr(frontend,f,v)
+    if mode in ('hybrid','hybrid_twoview'):hybrid.install()
+    if mode in ('twoview','hybrid_twoview'):twoview_bridge.install()
     d=next(ROOT/'data'/scene/x for x in ['images_undist','images_4','images_2','images'] if (ROOT/'data'/scene/x).is_dir())
     kw={} if setting=='fastest' else dict(K=8192,KM=4096,KW=8192)
     data=[]
     o=pdata.load(("nvs4/" if "/" in scene else "m360/")+scene)
     for i in range(rep+1):
-        hybrid.STATS.clear();torch.cuda.synchronize();start=time.perf_counter()
+        hybrid.STATS.clear();twoview_bridge.STATS.clear();torch.cuda.synchronize();start=time.perf_counter()
         im=Images(str(d),o.names);im.wait();decoded=time.perf_counter();r=pipeline.run(im,**kw,sync=False);torch.cuda.synchronize();end=time.perf_counter(); R=r.R.cpu().numpy();c=r.c.cpu().numpy().astype(float);tt=-np.einsum("nij,nj->ni",R,c);score=pdata.score(o,{n:(R[j],tt[j]) for j,n in enumerate(o.names) if r.reg[j]})
         item=dict(scene=scene,setting=setting,mode=mode,iteration=i,elapsed=end-start,decode=decoded-start,sfm=end-decoded,score=score,
-                  registered=int(r.reg.sum()),n=len(r.reg),points=int(r.X.shape[0]),stages=r.T,backend_stats=hybrid.STATS.copy())
+                  registered=int(r.reg.sum()),n=len(r.reg),points=int(r.X.shape[0]),stages=r.T,backend_stats=hybrid.STATS.copy()+[('twoview',*x) for x in twoview_bridge.STATS])
         print(json.dumps({k:v for k,v in item.items() if k!="backend_stats"}),flush=True)
         if i:data.append(item)
         if i==0 and rep==0:data.append(item)
     return data
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--scene',default='bicycle');p.add_argument('--setting',default='fastest',choices=['fastest','fine']);p.add_argument('--mode',default='hip',choices=['hip','hybrid']);p.add_argument('--rep',type=int,default=5);p.add_argument('--tag',default='');args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--scene',default='bicycle');p.add_argument('--setting',default='fastest',choices=['fastest','fine']);p.add_argument('--mode',default='hip',choices=['hip','hybrid','twoview','hybrid_twoview']);p.add_argument('--rep',type=int,default=5);p.add_argument('--tag',default='');args=p.parse_args()
     dll=ctypes.windll.kernel32.GetModuleHandleW;dll.restype=ctypes.c_void_p
     h=dll('amdhip64_7.dll');buf=ctypes.create_unicode_buffer(2048)
     ctypes.windll.kernel32.GetModuleFileNameW(ctypes.c_void_p(h),buf,2048)
