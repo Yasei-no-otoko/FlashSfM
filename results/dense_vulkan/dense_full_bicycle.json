@@ -1,0 +1,48 @@
+{
+  "scene": "bicycle",
+  "views": 194,
+  "registered": 194,
+  "dimensions": [
+    1237,
+    822
+  ],
+  "samples_per_view": 1546,
+  "candidates": 299924,
+  "rgb_bytes": 591785748,
+  "device_to_host_prep_ms": 605.3959999699146,
+  "hip_valid": 96995,
+  "vk_valid": 96977,
+  "valid_agreement": 0.9966924954321762,
+  "joint": 96490,
+  "xyz_rel_median": 9.527975208811768e-08,
+  "xyz_rel_p95": 0.0011953022330999374,
+  "score_abs_p95": 0.006388979963958263,
+  "rgb_exact_fraction": 0.976059695305213,
+  "timing_ms": [
+    [
+      1029.615999897942,
+      1278.2280799999999,
+      1319.8163
+    ],
+    [
+      1034.8183999303728,
+      1251.54212,
+      1293.4634
+    ],
+    [
+      1057.4427000246942,
+      1250.2483599999998,
+      1288.8479
+    ]
+  ],
+  "median_ms": [
+    1034.8183999303728,
+    1251.54212,
+    1293.4634
+  ],
+  "ms_fields": [
+    "hip_end_to_end_including_readback",
+    "vulkan_gpu",
+    "vulkan_host_wall_excluding_hip_download"
+  ]
+}
