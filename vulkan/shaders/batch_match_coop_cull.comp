@@ -1,0 +1,57 @@
+#version 460
+#extension GL_KHR_cooperative_matrix : require
+#extension GL_KHR_memory_scope_semantics : require
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require
+#extension GL_EXT_shader_8bit_storage : require
+// Exact uint8 descriptor dot product, native 16x16x16 cooperative matrix.
+// One workgroup covers 16 query rows, four Wave32 subgroups scan column tiles.
+layout(local_size_x=128) in;
+layout(set=0,binding=0,std430) readonly buffer D { uint8_t desc[]; };
+layout(set=0,binding=1,std430) readonly buffer P { uvec2 pairs[]; };
+layout(set=0,binding=2,std430) readonly buffer C { uint counts[]; };
+layout(set=0,binding=3,std430) writeonly buffer Best { uint best[]; };
+layout(set=0,binding=4,std430) buffer Col { uint col[]; };
+layout(push_constant) uniform PC {uint K;uint P;float ratio;float maxd;}pc;
+shared int tmp[1024];
+shared uint b1[128],b2[128];
+void add(inout uint x,inout uint y,uint v){y=max(y,min(x,v));x=max(x,v);}
+uint half_round(uint sum) {
+ if(sum<16u)return sum<<6;
+ int e=findMSB(sum),sh=e-10;uint m;
+ if(sh<=0)m=sum<<uint(-sh);
+ else {m=sum>>uint(sh);uint rem=sum&((1u<<uint(sh))-1u),mid=1u<<uint(sh-1);if(rem>mid||(rem==mid&&(m&1u)!=0))++m;}
+ return (uint(e-3)<<10)+(m-1024u);
+}
+float halfsim(uint v){return unpackHalf2x16(v>>16).x;}
+float ac(float x){float q=(1.0-clamp(x,0.0,1.0))*0.5;return 2.0*sqrt(q)*(1.00000000000 + q*(0.166666666667 + q*(0.0750000000000 + q*(0.0446428571429 + q*(0.0303819444444 + q*(0.0223721590909 + q*(0.0173527644231 + q*(0.0139648437500 + q*(0.0115518008961 + q*(0.00976160952919 + q*(0.00839033580962 + q*(0.00731252587360 + q*(0.00644721031189 + q*(0.00574003767084 + q*(0.00515330968232 + q*(0.00466014348692 + q*(0.00424090709368 + q*0.00388096455884)))))))))))))))));}
+void main(){
+ uint p=gl_WorkGroupID.y,rb=16u*gl_WorkGroupID.x,sg=gl_SubgroupID,lane=gl_SubgroupInvocationID,t=gl_LocalInvocationID.x;
+ uvec2 ij=pairs[p];uint r=rb+lane/2u, x=0,y=0;
+ // Workgroup-uniform reject: the reference writes zeros for all invalid
+ // query rows after doing every dot-product. No column assumptions.
+ if(rb>=counts[ij.x]){if(t<16u)best[p*pc.K+rb+t]=0u;return;}
+ for(uint c0=sg*16u;c0<pc.K;c0+=64u){
+  coopmat<int,gl_ScopeSubgroup,16,16,gl_MatrixUseAccumulator> acc=coopmat<int,gl_ScopeSubgroup,16,16,gl_MatrixUseAccumulator>(0);
+  for(uint k=0;k<128u;k+=16u){
+   coopmat<uint8_t,gl_ScopeSubgroup,16,16,gl_MatrixUseA> A;
+   coopmat<uint8_t,gl_ScopeSubgroup,16,16,gl_MatrixUseB> B;
+   coopMatLoad(A,desc,(ij.x*pc.K+rb)*128u+k,128u,gl_CooperativeMatrixLayoutRowMajor);
+   coopMatLoad(B,desc,(ij.y*pc.K+c0)*128u+k,128u,gl_CooperativeMatrixLayoutColumnMajor);
+   acc=coopMatMulAdd(A,B,acc);
+  }
+  coopMatStore(acc,tmp,sg*256u,16u,gl_CooperativeMatrixLayoutRowMajor);
+  barrier();
+  for(uint c=lane%2u;c<16u;c+=2u){uint sum=uint(tmp[sg*256u+(lane/2u)*16u+c]);add(x,y,(half_round(sum)<<16)|(c0+c));}
+  barrier();
+ }
+ b1[t]=x;b2[t]=y;barrier();
+ if(t<16u){
+  x=0;y=0;
+  for(uint s=0;s<4u;s++){for(uint z=0;z<2u;z++){uint j=s*32u+t*2u+z;add(x,y,b1[j]);add(x,y,b2[j]);}}
+  uint row=rb+t,base=p*pc.K;
+  if(row>=counts[ij.x]){best[base+row]=0;return;}
+  float d1=ac(halfsim(x)),d2=ac(halfsim(y));bool ok=d1<pc.maxd&&d1<pc.ratio*d2;
+  best[base+row]=ok?x:0;if(ok)atomicMax(col[base+(x&65535u)],(x&0xffff0000u)|row);
+ }
+}

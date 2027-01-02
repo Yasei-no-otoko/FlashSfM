@@ -87,7 +87,7 @@ def _load(key):
         off_centre=k == "eth3d",
     )
     if k in ("m360", "nvs4"):
-        d = f"{H}/data/{s}"
+        d = os.path.join(E("FLASHSFM_DATA_ROOT", H+"/data"),s)
         o.img = [f"{d}/{x}" for x in ("images_4", "images_2", "images") if os.path.isdir(f"{d}/{x}")][0]
         o.names = sorted(os.listdir(o.img))
         ref = [f"{d}/{x}/images.bin" for x in ("sparse/0", "sparse") if os.path.exists(f"{d}/{x}/images.bin")][0]

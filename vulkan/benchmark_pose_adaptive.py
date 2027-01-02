@@ -25,7 +25,7 @@ def run(scene,setting,mode,rep,sync_stages=False,diagnostics=False):
             size=memory.plan_sift(images,K,B,kind,torch if kind=="hip" else None)
             return extract(images,K,size,peak,edge,ori)
         frontend.extract=adaptive_extract
-    d=next(ROOT/'data'/scene/x for x in ['images_undist','images_4','images_2','images'] if (ROOT/'data'/scene/x).is_dir())
+    d=next(pathlib.Path(os.environ.get('FLASHSFM_DATA_ROOT',ROOT/'data'))/scene/x for x in ['images_undist','images_4','images_2','images'] if (pathlib.Path(os.environ.get('FLASHSFM_DATA_ROOT',ROOT/'data'))/scene/x).is_dir())
     kw={} if setting=='fastest' else dict(K=8192,KM=4096,KW=8192)
     data=[]
     o=pdata.load(("nvs4/" if "/" in scene else "m360/")+scene)

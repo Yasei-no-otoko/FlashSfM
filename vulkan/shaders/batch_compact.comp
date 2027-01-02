@@ -1,0 +1,32 @@
+#version 460
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+// Stable per-pair mutual match compaction, with exactly the reference CPU scan semantics.
+// Four Wave32 groups cooperate on 128 candidate rows. Only compact results/counts
+// cross to the host; all lanes participate, including tail and empty cases.
+layout(local_size_x=128) in;
+layout(set=0,binding=3,std430) readonly buffer Best {uint best[];};
+layout(set=0,binding=4,std430) readonly buffer Col {uint col[];};
+layout(set=0,binding=5,std430) writeonly buffer Output {uvec2 result[];};
+layout(set=0,binding=6,std430) writeonly buffer Totals {uvec2 totals[];};
+layout(push_constant) uniform PC {uint K;uint P;float ratio;float maxd;uint M;}pc;
+shared uint ns[4],vs[4],base_n,base_v;
+void main() {
+ uint p=gl_WorkGroupID.x,s=gl_SubgroupID,t=s*32u+gl_SubgroupInvocationID;
+ if(t==0u){base_n=0u;base_v=0u;}barrier();
+ for(uint b=0u;b<pc.K;b+=128u){
+   uint r=b+t,x=0u,c=0u;
+   if(r<pc.K){x=best[p*pc.K+r];c=x&65535u;}
+   uint v=uint(x!=0u),m=0u;
+   if(v!=0u&&c<pc.K){m=uint((col[p*pc.K+c]&65535u)==r);}
+   uint before=subgroupExclusiveAdd(m),n=subgroupAdd(m),votes=subgroupAdd(v);
+   if(subgroupElect()){ns[s]=n;vs[s]=votes;}barrier();
+   uint prefix=0u;for(uint j=0u;j<s;j++)prefix+=ns[j];
+   uint at=base_n+prefix+before;
+   if(m!=0u&&at<pc.M)result[p*pc.M+at]=uvec2(r,c);
+   barrier();
+   if(t==0u){for(uint j=0u;j<4u;j++){base_n+=ns[j];base_v+=vs[j];}}
+   barrier();
+ }
+ if(t==0u)totals[p]=uvec2(base_n,base_v);
+}

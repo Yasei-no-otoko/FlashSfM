@@ -163,7 +163,7 @@ def choose_sift(N,W,H,K,base,cap,backend,b,gpu=None):
     return 0
 
 def _match_sizes(N,K,P,M):
-    return [N*K*128,P*8,N*4,P*K*4,P*K*4]
+    return [N*K*128,P*8,N*4,P*K*4,P*K*4]+([P*M*8,P*8] if os.environ.get("FLASHSFM_GPU_COMPACT_MATCH","0")=="1" else [])
 
 def match_need(N,K,P,M):
     return sum(_match_sizes(N,K,P,M))+P*(M*8+8)

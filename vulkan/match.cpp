@@ -14,7 +14,7 @@ static void ck(VkResult v,const char* op){if(v!=VK_SUCCESS)throw std::runtime_er
 struct Ctx{
  VkInstance ins{};VkPhysicalDevice phy{};VkDevice dev{};VkQueue q{};uint32_t family=0;
  VkPhysicalDeviceProperties props{};VkPhysicalDeviceMemoryProperties mem{};
- VkDescriptorSetLayout dsl{}; VkPipelineLayout pl{};VkPipeline pipe{};VkDescriptorPool pool{};VkDescriptorSet ds{};VkCommandPool cp{};VkCommandBuffer cb{};VkFence fence{};VkQueryPool qp{};bool timing=false;bool cooperative=false;bool byte_storage=false;bool float_atomics=false;
+ VkDescriptorSetLayout dsl{}; VkPipelineLayout pl{};VkPipeline pipe{},compact_pipe{};VkDescriptorPool pool{};VkDescriptorSet ds{};VkCommandPool cp{};VkCommandBuffer cb{};VkFence fence{};VkQueryPool qp{};bool timing=false;bool cooperative=false;bool byte_storage=false;bool float_atomics=false;
  struct Buf{VkBuffer b{};VkDeviceMemory m{};void* p{};VkDeviceSize n{};};
  Buf bufs[14]{};
  void freebuf(Buf &b){if(b.p)vkUnmapMemory(dev,b.m);if(b.b)vkDestroyBuffer(dev,b.b,nullptr);if(b.m)vkFreeMemory(dev,b.m,nullptr);b={};}
@@ -30,13 +30,19 @@ struct Ctx{
   VkMemoryAllocateInfo ai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};ai.allocationSize=req.size;ai.memoryTypeIndex=idx;
   ck(vkAllocateMemory(dev,&ai,nullptr,&b.m),"alloc");ck(vkBindBufferMemory(dev,b.b,b.m,0),"bind");ck(vkMapMemory(dev,b.m,0,VK_WHOLE_SIZE,0,&b.p),"map");
  }
- Ctx(const char* spv,uint32_t slots=4,uint32_t pcsize=16){
-  cooperative=std::string(spv).find("batch_match_coop.spv")!=std::string::npos;
+ Ctx(const char* spv,uint32_t slots=4,uint32_t pcsize=16,const char* compact_spv=nullptr){
+  cooperative=std::string(spv).find("batch_match_coop")!=std::string::npos;
+  if(compact_spv&&!cooperative)throw std::runtime_error("compact matcher requires wave32 cooperative path");
   float_atomics=std::string(spv).find("igs_raster_ref.spv")!=std::string::npos||std::string(spv).find("gp_direct.spv")!=std::string::npos;
   byte_storage=cooperative||std::string(spv).find("dense.spv")!=std::string::npos||std::string(spv).find("igs_loss_moments.spv")!=std::string::npos;
   VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};app.apiVersion=VK_API_VERSION_1_3;VkInstanceCreateInfo ici{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};ici.pApplicationInfo=&app;ck(vkCreateInstance(&ici,nullptr,&ins),"instance");
   uint32_t n=0;ck(vkEnumeratePhysicalDevices(ins,&n,nullptr),"enumerate");std::vector<VkPhysicalDevice> devs(n);ck(vkEnumeratePhysicalDevices(ins,&n,devs.data()),"enumerate");
   for(auto d:devs){VkPhysicalDeviceProperties p;vkGetPhysicalDeviceProperties(d,&p);if(p.vendorID==0x1002){phy=d;props=p;break;}}if(!phy)throw std::runtime_error("AMD Vulkan device not found");
+  if(compact_spv){
+   VkPhysicalDeviceSubgroupProperties sgp{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES};VkPhysicalDeviceVulkan13Properties p13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_PROPERTIES};sgp.pNext=&p13;
+   VkPhysicalDeviceProperties2 p2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};p2.pNext=&sgp;vkGetPhysicalDeviceProperties2(phy,&p2);
+   if(!(sgp.supportedStages&VK_SHADER_STAGE_COMPUTE_BIT)||!(sgp.supportedOperations&VK_SUBGROUP_FEATURE_ARITHMETIC_BIT)||p13.minSubgroupSize>32||p13.maxSubgroupSize<32)throw std::runtime_error("compact matcher requires Wave32 subgroup arithmetic");
+  }
   vkGetPhysicalDeviceMemoryProperties(phy,&mem);vkGetPhysicalDeviceQueueFamilyProperties(phy,&n,nullptr);std::vector<VkQueueFamilyProperties> qs(n);vkGetPhysicalDeviceQueueFamilyProperties(phy,&n,qs.data());
   uint32_t i=0;for(;i<n;i++)if(qs[i].queueFlags&VK_QUEUE_COMPUTE_BIT)break;if(i==n)throw std::runtime_error("no compute queue");
   family=i;timing=qs[i].timestampValidBits!=0;float priority=1;VkDeviceQueueCreateInfo qi{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};qi.queueFamilyIndex=family;qi.queueCount=1;qi.pQueuePriorities=&priority;
@@ -66,6 +72,11 @@ struct Ctx{
   std::ifstream f(spv,std::ios::binary|std::ios::ate);if(!f)throw std::runtime_error("cannot open SPIR-V");auto sz=f.tellg();if(sz<=0||sz%4!=0)throw std::runtime_error("bad SPIR-V");std::vector<uint32_t> code(size_t(sz)/4);f.seekg(0);f.read(reinterpret_cast<char*>(code.data()),sz);
   VkShaderModuleCreateInfo si{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};si.codeSize=code.size()*4;si.pCode=code.data();VkShaderModule s;ck(vkCreateShaderModule(dev,&si,nullptr,&s),"shader");
   VkComputePipelineCreateInfo ci{VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO};ci.stage={VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO};ci.stage.stage=VK_SHADER_STAGE_COMPUTE_BIT;ci.stage.module=s;ci.stage.pName="main";VkPipelineShaderStageRequiredSubgroupSizeCreateInfo rs{VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_REQUIRED_SUBGROUP_SIZE_CREATE_INFO};rs.requiredSubgroupSize=32;if(cooperative){ci.stage.pNext=&rs;ci.stage.flags=VK_PIPELINE_SHADER_STAGE_CREATE_REQUIRE_FULL_SUBGROUPS_BIT;}ci.layout=pl;ck(vkCreateComputePipelines(dev,VK_NULL_HANDLE,1,&ci,nullptr,&pipe),"pipeline");vkDestroyShaderModule(dev,s,nullptr);
+  if(compact_spv){
+   std::ifstream cf(compact_spv,std::ios::binary|std::ios::ate);if(!cf)throw std::runtime_error("cannot open compact SPIR-V");auto csz=cf.tellg();if(csz<=0||csz%4!=0)throw std::runtime_error("bad compact SPIR-V");
+   std::vector<uint32_t> cc(size_t(csz)/4);cf.seekg(0);cf.read(reinterpret_cast<char*>(cc.data()),csz);
+   si.codeSize=cc.size()*4;si.pCode=cc.data();VkShaderModule cs;ck(vkCreateShaderModule(dev,&si,nullptr,&cs),"compact shader");ci.stage.module=cs;VkResult cr=vkCreateComputePipelines(dev,VK_NULL_HANDLE,1,&ci,nullptr,&compact_pipe);vkDestroyShaderModule(dev,cs,nullptr);ck(cr,"compact pipeline");
+  }
   VkDescriptorPoolSize ps{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,slots};VkDescriptorPoolCreateInfo pi{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};pi.maxSets=1;pi.poolSizeCount=1;pi.pPoolSizes=&ps;ck(vkCreateDescriptorPool(dev,&pi,nullptr,&pool),"pool");
   VkDescriptorSetAllocateInfo dai{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};dai.descriptorPool=pool;dai.descriptorSetCount=1;dai.pSetLayouts=&dsl;ck(vkAllocateDescriptorSets(dev,&dai,&ds),"ds");
   VkCommandPoolCreateInfo cpi{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};cpi.queueFamilyIndex=family;cpi.flags=VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;ck(vkCreateCommandPool(dev,&cpi,nullptr,&cp),"commandpool");
@@ -73,7 +84,7 @@ struct Ctx{
   VkFenceCreateInfo fi{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};ck(vkCreateFence(dev,&fi,nullptr,&fence),"fence");
   if(timing){VkQueryPoolCreateInfo qpi{VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};qpi.queryType=VK_QUERY_TYPE_TIMESTAMP;qpi.queryCount=2;ck(vkCreateQueryPool(dev,&qpi,nullptr,&qp),"timestamps");}
  }
- ~Ctx(){if(dev){vkDeviceWaitIdle(dev);for(auto &b:bufs)freebuf(b);if(qp)vkDestroyQueryPool(dev,qp,nullptr);if(fence)vkDestroyFence(dev,fence,nullptr);if(cp)vkDestroyCommandPool(dev,cp,nullptr);if(pool)vkDestroyDescriptorPool(dev,pool,nullptr);if(pipe)vkDestroyPipeline(dev,pipe,nullptr);if(pl)vkDestroyPipelineLayout(dev,pl,nullptr);if(dsl)vkDestroyDescriptorSetLayout(dev,dsl,nullptr);vkDestroyDevice(dev,nullptr);}if(ins)vkDestroyInstance(ins,nullptr);}
+ ~Ctx(){if(dev){vkDeviceWaitIdle(dev);for(auto &b:bufs)freebuf(b);if(qp)vkDestroyQueryPool(dev,qp,nullptr);if(fence)vkDestroyFence(dev,fence,nullptr);if(cp)vkDestroyCommandPool(dev,cp,nullptr);if(pool)vkDestroyDescriptorPool(dev,pool,nullptr);if(compact_pipe)vkDestroyPipeline(dev,compact_pipe,nullptr);if(pipe)vkDestroyPipeline(dev,pipe,nullptr);if(pl)vkDestroyPipelineLayout(dev,pl,nullptr);if(dsl)vkDestroyDescriptorSetLayout(dev,dsl,nullptr);vkDestroyDevice(dev,nullptr);}if(ins)vkDestroyInstance(ins,nullptr);}
  int run(const uint8_t*a,const uint8_t*b,uint32_t na,uint32_t nb,float ratio,float maxd,uint32_t*out,uint32_t*vote,double*tim){
   if(!a||!b||!out||!vote||!tim||na==0||nb<2||na>=65536||nb>=65536)return -2;
   auto start=std::chrono::steady_clock::now();
@@ -92,23 +103,36 @@ struct Ctx{
  }
  int batch(const uint8_t*desc,const uint32_t*pairs,const uint32_t*counts,uint32_t N,uint32_t K,uint32_t P,uint32_t M,float ratio,float maxd,uint32_t*out,uint32_t*nm,uint32_t*votes,double*tim,int upload=1){
   if(!desc||!pairs||!counts||!out||!nm||!votes||!tim||!N||K<2||K>=65536||!P||!M||M>K)return -2;
-  if(P>props.limits.maxComputeWorkGroupCount[1]||K>props.limits.maxComputeWorkGroupCount[0]||(cooperative&&K%64u))return -2;
+  if(P>props.limits.maxComputeWorkGroupCount[0]||P>props.limits.maxComputeWorkGroupCount[1]||K>props.limits.maxComputeWorkGroupCount[0]||(cooperative&&K%64u))return -2;
   for(uint32_t i=0;i<P;i++)if(pairs[2*i]>=N||pairs[2*i+1]>=N)return -2;
   for(uint32_t i=0;i<N;i++)if(counts[i]>K)return -2;
   auto start=std::chrono::steady_clock::now();
-  VkDeviceSize sizes[]={VkDeviceSize(N)*K*128,VkDeviceSize(P)*8,VkDeviceSize(N)*4,VkDeviceSize(P)*K*4,VkDeviceSize(P)*K*4};
-  for(int j=0;j<5;j++){if(sizes[j]>props.limits.maxStorageBufferRange)throw std::runtime_error("batch storage buffer exceeds device range");alloc(bufs[j],sizes[j],j>=3);}
+  VkDeviceSize sizes[]={VkDeviceSize(N)*K*128,VkDeviceSize(P)*8,VkDeviceSize(N)*4,VkDeviceSize(P)*K*4,VkDeviceSize(P)*K*4,VkDeviceSize(P)*M*8,VkDeviceSize(P)*8};
+  const int slots=compact_pipe?7:5;
+  for(int j=0;j<slots;j++){if(sizes[j]>props.limits.maxStorageBufferRange||(compact_pipe&&sizes[j]>=VkDeviceSize(1ull<<31)))throw std::runtime_error("batch storage buffer exceeds device range");alloc(bufs[j],sizes[j],compact_pipe?j>=5:j>=3);}
   if(upload){memcpy(bufs[0].p,desc,size_t(sizes[0]));memcpy(bufs[2].p,counts,size_t(sizes[2]));}memcpy(bufs[1].p,pairs,size_t(sizes[1]));memset(bufs[4].p,0,size_t(sizes[4]));
-  VkDescriptorBufferInfo bi[5]{};VkWriteDescriptorSet w[5]{};for(uint32_t j=0;j<5;j++){bi[j]={bufs[j].b,0,sizes[j]};w[j]={VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};w[j].dstSet=ds;w[j].dstBinding=j;w[j].descriptorCount=1;w[j].descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;w[j].pBufferInfo=&bi[j];}vkUpdateDescriptorSets(dev,5,w,0,nullptr);
+  VkDescriptorBufferInfo bi[7]{};VkWriteDescriptorSet w[7]{};for(uint32_t j=0;j<uint32_t(slots);j++){bi[j]={bufs[j].b,0,sizes[j]};w[j]={VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};w[j].dstSet=ds;w[j].dstBinding=j;w[j].descriptorCount=1;w[j].descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;w[j].pBufferInfo=&bi[j];}vkUpdateDescriptorSets(dev,slots,w,0,nullptr);
   ck(vkResetCommandBuffer(cb,0),"reset");VkCommandBufferBeginInfo binfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};binfo.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;ck(vkBeginCommandBuffer(cb,&binfo),"begin");
   if(timing){vkCmdResetQueryPool(cb,qp,0,2);vkCmdWriteTimestamp(cb,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,qp,0);}
-  struct PC{uint32_t K,P;float r,d;} pc{K,P,ratio,maxd};vkCmdBindPipeline(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pipe);vkCmdBindDescriptorSets(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pl,0,1,&ds,0,nullptr);vkCmdPushConstants(cb,pl,VK_SHADER_STAGE_COMPUTE_BIT,0,16,&pc);vkCmdDispatch(cb,cooperative?K/16u:K,P,1);
+  struct PC{uint32_t K,P;float r,d;uint32_t M;} pc{K,P,ratio,maxd,M};vkCmdBindPipeline(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pipe);vkCmdBindDescriptorSets(cb,VK_PIPELINE_BIND_POINT_COMPUTE,pl,0,1,&ds,0,nullptr);vkCmdPushConstants(cb,pl,VK_SHADER_STAGE_COMPUTE_BIT,0,16,&pc);vkCmdDispatch(cb,cooperative?K/16u:K,P,1);
+  if(compact_pipe){
+   VkMemoryBarrier b{VK_STRUCTURE_TYPE_MEMORY_BARRIER};b.srcAccessMask=VK_ACCESS_SHADER_WRITE_BIT;b.dstAccessMask=VK_ACCESS_SHADER_READ_BIT;vkCmdPipelineBarrier(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,0,1,&b,0,nullptr,0,nullptr);
+   vkCmdBindPipeline(cb,VK_PIPELINE_BIND_POINT_COMPUTE,compact_pipe);vkCmdPushConstants(cb,pl,VK_SHADER_STAGE_COMPUTE_BIT,0,20,&pc);vkCmdDispatch(cb,P,1,1);
+  }
   if(timing)vkCmdWriteTimestamp(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,qp,1);
   VkMemoryBarrier mb{VK_STRUCTURE_TYPE_MEMORY_BARRIER};mb.srcAccessMask=VK_ACCESS_SHADER_WRITE_BIT;mb.dstAccessMask=VK_ACCESS_HOST_READ_BIT;vkCmdPipelineBarrier(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_HOST_BIT,0,1,&mb,0,nullptr,0,nullptr);ck(vkEndCommandBuffer(cb),"end");
   ck(vkResetFences(dev,1,&fence),"fence reset");VkSubmitInfo sub{VK_STRUCTURE_TYPE_SUBMIT_INFO};sub.commandBufferCount=1;sub.pCommandBuffers=&cb;ck(vkQueueSubmit(q,1,&sub,fence),"submit");ck(vkWaitForFences(dev,1,&fence,VK_TRUE,UINT64_MAX),"wait");
   tim[0]=-1;if(timing){uint64_t ts[2];ck(vkGetQueryPoolResults(dev,qp,0,2,sizeof(ts),ts,8,VK_QUERY_RESULT_64_BIT|VK_QUERY_RESULT_WAIT_BIT),"timestamp read");tim[0]=double(ts[1]-ts[0])*props.limits.timestampPeriod/1e6;}
+  if(compact_pipe){
+   auto pairsOut=(const uint32_t*)bufs[5].p;auto totals=(const uint32_t*)bufs[6].p;
+   for(uint32_t p=0;p<P;p++){
+    uint32_t n=totals[2*p],v=totals[2*p+1];if(n>K||v>K||n>v)throw std::runtime_error("invalid compact match counts");
+    votes[p]=v;nm[p]=n;memcpy(out+size_t(p)*M*2,pairsOut+size_t(p)*M*2,size_t(std::min(n,M))*8);
+   }
+  }else{
   auto best=(uint32_t*)bufs[3].p;auto col=(uint32_t*)bufs[4].p;
   for(uint32_t p=0;p<P;p++){uint32_t v=0,n=0;for(uint32_t r=0;r<K;r++){uint32_t x=best[size_t(p)*K+r];if(!x)continue;v++;uint32_t c=x&65535u;if((col[size_t(p)*K+c]&65535u)==r){if(n<M){out[(size_t(p)*M+n)*2]=r;out[(size_t(p)*M+n)*2+1]=c;}n++;}}votes[p]=v;nm[p]=n;}
+  }
   tim[1]=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();return 0;
  }
 };
@@ -120,6 +144,7 @@ API void fs_vk_destroy(void*p){delete static_cast<Ctx*>(p);}
 API int fs_vk_match(void*p,const uint8_t*a,const uint8_t*b,uint32_t na,uint32_t nb,float ratio,float maxd,uint32_t*out,uint32_t*vote,double*tim){try{return static_cast<Ctx*>(p)->run(a,b,na,nb,ratio,maxd,out,vote,tim);}catch(const std::exception&e){err=e.what();return -1;}}
 
 API void* fs_vk_batch_create(const char* spv){try{return new Ctx(spv,5);}catch(const std::exception&e){err=e.what();return nullptr;}}
+API void* fs_vk_batch_create_compact(const char*spv,const char*post){try{return new Ctx(spv,7,20,post);}catch(const std::exception&e){err=e.what();return nullptr;}}
 API int fs_vk_batch(void*p,const uint8_t*d,const uint32_t*q,const uint32_t*c,uint32_t N,uint32_t K,uint32_t P,uint32_t M,float r,float md,uint32_t*out,uint32_t*nm,uint32_t*votes,double*tim,int upload=1){try{return static_cast<Ctx*>(p)->batch(d,q,c,N,K,P,M,r,md,out,nm,votes,tim,upload);}catch(const std::exception&e){err=e.what();return -1;}}
 
 struct SiftCtx:Ctx{

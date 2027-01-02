@@ -28,6 +28,7 @@ def raw(desc,cnt,K):
 def vote(desc,cnt,k=512,tile=8,ratio=.8,maxd=.7):
     d,c=raw(desc,cnt,k);N=len(d);p=np.stack(np.triu_indices(N,1),axis=1).astype(np.uint32)
     V=np.zeros((N,N),np.int32)
+    if os.environ.get('FLASHSFM_MATCH_STATS','0')=='1':STATS.append(('vote_candidate_groups',int(np.ceil(c[p[:,0]]/16).sum()),len(p)*(k//16)))
     batch=memory.plan_match(N,k,len(p),1,1024,os.environ.get("FLASHSFM_VK_DOT","0")=="coop")
     for i in range(0,len(p),batch):
         q=p[i:i+batch];_,_,v,t=ctx().go(d,c,q,1,ratio,maxd,resident=i>0)
@@ -36,6 +37,7 @@ def vote(desc,cnt,k=512,tile=8,ratio=.8,maxd=.7):
 def match(desc,cnt,pairs,K=4096,M=1024,tile=None,ratio=.8,maxd=.7):
     d,c=raw(desc,cnt,K);p=pairs.cpu().numpy();P=len(p)
     out=np.zeros((P,M,2),np.int32);nm=np.zeros(P,np.int32)
+    if os.environ.get('FLASHSFM_MATCH_STATS','0')=='1':STATS.append(('match_candidate_groups',int(np.ceil(c[p[:,0]]/16).sum()),P*(K//16)))
     batch=512 if os.environ.get("FLASHSFM_VK_DOT","0")=="coop" else max(8,min(512,512*1024*1024//(K*K)))
     batch=memory.plan_match(len(d),K,P,min(M,K),batch,os.environ.get("FLASHSFM_VK_DOT","0")=="coop")
     for i in range(0,P,batch):
